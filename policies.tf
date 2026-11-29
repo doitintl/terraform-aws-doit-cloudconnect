@@ -123,6 +123,10 @@ locals {
       "savingsplans:ReturnSavingsPlan",
       "savingsplans:DeleteQueuedSavingsPlan",
       "savingsplans:TagResource",
+      "ec2:AcceptReservedInstancesExchangeQuote",
+      "ec2:PurchaseReservedInstancesOffering",
+      "ec2:ModifyReservedInstances",
+      "ec2:CreateTags",
     ]
     # Unscoped by design: Spot Scaling re-launches instances using each customer ASG's existing
     # instance profile, so PassRole and RunInstances can't be limited to known roles or tags.
@@ -149,6 +153,11 @@ locals {
     ]
     ps4commitment_core = [
       "ce:StartCommitmentPurchaseAnalysis",
+      "billing:GetBillingPreferences",
+      "ec2:DescribeReservedInstances",
+      "ec2:DescribeReservedInstancesModifications",
+      "ec2:DescribeReservedInstancesOfferings",
+      "ec2:GetReservedInstancesExchangeQuote",
     ]
   }
 

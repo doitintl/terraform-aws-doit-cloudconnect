@@ -21,8 +21,8 @@ This module is published to the [Terraform Registry](https://registry.terraform.
 | Customer feature name                             | Backend ID               | Type                                  | Description                                                                                                                                                                                                                                                           |
 | ------------------------------------------------- | ------------------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Kubernetes auto connect clusters`                | `fsk8s_auto_connect`     | write                                 | EKS access entries                                                                                                                                                                                                                                                    |
-| `PerfectScale for Commitments - Read & Recommend` | `ps4commitment_core`     | write                                 | Commitment analysis                                                                                                                                                                                                                                                   |
-| `PerfectScale for Commitments - Purchases`        | `ps4commitment_purchase` | write                                 | Savings Plans purchases                                                                                                                                                                                                                                               |
+| `PerfectScale for Commitments - Read & Recommend` | `ps4commitment_core`     | write                                 | Commitment analysis and Reserved Instance reads. See [PerfectScale for Commitments permissions](#perfectscale-for-commitments-permissions).                                                                                                                           |
+| `PerfectScale for Commitments - Purchases`        | `ps4commitment_purchase` | write                                 | Savings Plans and Reserved Instance purchases, exchanges, modifications and tagging. See [PerfectScale for Commitments permissions](#perfectscale-for-commitments-permissions).                                                                                       |
 | `PerfectScale for Spot`                           | `spot-scaling`           | write                                 | Also creates `doitintl-asg-opt` EventBridge role                                                                                                                                                                                                                      |
 | `Real-time anomalies`                             | `real-time-data`         | separate policy + bucket notification | S3 bucket access and object-created notifications to the DoiT prod SNS account `676206900418` (requires `bucket_name` and `bucket_region` config). Topic name is `realtime-event-topic-trigger` in `us-east-1` and `realtime-event-topic-trigger-<region>` elsewhere. |
 | `DCI Composer`                                    | `composer`               | separate policy                       | Broad read-only access for Composer                                                                                                                                                                                                                                   |
@@ -46,6 +46,17 @@ The role can only be assumed by DoiT's AWS account with your external ID, and th
 - `ce:StartSavingsPlansPurchaseRecommendationGeneration` starts generating Savings Plans purchase recommendations. It does not purchase anything.
 
 Leave `Attribute` out of `additional_features` if you don't want to grant these permissions.
+
+### PerfectScale for Commitments permissions
+
+Besides Savings Plans, `PerfectScale for Commitments` grants Amazon EC2 Reserved Instance (RI) actions:
+
+- `PerfectScale for Commitments - Read & Recommend` reads your RI inventory, offerings, modifications and exchange quotes (`ec2:DescribeReservedInstances`, `ec2:DescribeReservedInstancesOfferings`, `ec2:DescribeReservedInstancesModifications`, `ec2:GetReservedInstancesExchangeQuote`) and your billing preferences (`billing:GetBillingPreferences`).
+- `PerfectScale for Commitments - Purchases` purchases RIs (`ec2:PurchaseReservedInstancesOffering`), exchanges Convertible RIs (`ec2:AcceptReservedInstancesExchangeQuote`), modifies the RIs it purchases (`ec2:ModifyReservedInstances`) and tags them (`ec2:CreateTags`).
+
+`ec2:ModifyReservedInstances` and `ec2:CreateTags` are granted on all resources. `ec2:CreateTags` can tag any EC2 resource, not only Reserved Instances.
+
+Leave `PerfectScale for Commitments - Purchases` out of `additional_features` if you don't want to grant the purchase, exchange, modify and tag permissions.
 
 ### Managed policy quota
 
