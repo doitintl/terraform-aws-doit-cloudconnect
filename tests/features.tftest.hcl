@@ -112,10 +112,32 @@ run "ps4commitment_reserved_instance_permissions" {
         "ec2:AcceptReservedInstancesExchangeQuote",
         "ec2:PurchaseReservedInstancesOffering",
         "ec2:ModifyReservedInstances",
-        "ec2:CreateTags",
       ] : contains(jsondecode(aws_iam_policy.write[0].policy).Statement[0].Action, action)
     ])
     error_message = "ps4commitment_purchase must grant the Reserved Instance purchase actions"
+  }
+}
+
+run "ps4commitment_purchase_tags_only_reserved_instances" {
+  command = apply
+  variables {
+    additional_features = ["ps4commitment_purchase"]
+  }
+  assert {
+    condition     = !contains(jsondecode(aws_iam_policy.write[0].policy).Statement[0].Action, "ec2:CreateTags")
+    error_message = "ec2:CreateTags must not be granted on all resources by ps4commitment_purchase"
+  }
+  assert {
+    condition = (
+      length(jsondecode(aws_iam_policy.write[0].policy).Statement) == 2 &&
+      jsondecode(aws_iam_policy.write[0].policy).Statement[1].Action == ["ec2:CreateTags"] &&
+      jsondecode(aws_iam_policy.write[0].policy).Statement[1].Resource == "arn:aws:ec2:*:*:reserved-instances/*"
+    )
+    error_message = "ps4commitment_purchase must grant ec2:CreateTags only on Reserved Instances"
+  }
+  assert {
+    condition     = contains(jsondecode(aws_iam_policy.write[0].policy).Statement[0].Action, "savingsplans:TagResource")
+    error_message = "ps4commitment_purchase must keep granting savingsplans:TagResource on all resources"
   }
 }
 
@@ -131,7 +153,7 @@ run "ps4commitment_core_grants_no_purchase_actions" {
         "ec2:PurchaseReservedInstancesOffering",
         "ec2:ModifyReservedInstances",
         "ec2:CreateTags",
-      ] : !contains(jsondecode(aws_iam_policy.write[0].policy).Statement[0].Action, action)
+      ] : !contains(flatten([for statement in jsondecode(aws_iam_policy.write[0].policy).Statement : statement.Action]), action)
     ])
     error_message = "ps4commitment_core alone must not grant Reserved Instance purchase actions"
   }

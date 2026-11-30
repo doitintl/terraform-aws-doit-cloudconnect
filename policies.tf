@@ -126,7 +126,7 @@ locals {
       "ec2:AcceptReservedInstancesExchangeQuote",
       "ec2:PurchaseReservedInstancesOffering",
       "ec2:ModifyReservedInstances",
-      "ec2:CreateTags",
+      # ec2:CreateTags is granted separately, scoped to Reserved Instances (see write_policy).
     ]
     # Unscoped by design: Spot Scaling re-launches instances using each customer ASG's existing
     # instance profile, so PassRole and RunInstances can't be limited to known roles or tags.
@@ -171,16 +171,30 @@ locals {
   # Write policy — combined write permissions.
   # Only created when write features are selected.
   # ---------------------------------------------------------
+  # PerfectScale for Commitments - Purchases tags the Reserved Instances it purchases. ec2:CreateTags is
+  # limited to Reserved Instances so that enabling it does not allow tag writes on every EC2 resource.
+  ps4commitment_purchase_enabled = contains(local.additional_feature_ids, "ps4commitment_purchase")
+
   write_policy = local.has_write_features ? jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Sid      = "WritePermissions"
-        Effect   = "Allow"
-        Action   = local.wildcard_write_actions
-        Resource = "*"
-      }
-    ]
+    Statement = concat(
+      [
+        {
+          Sid      = "WritePermissions"
+          Effect   = "Allow"
+          Action   = local.wildcard_write_actions
+          Resource = "*"
+        },
+      ],
+      local.ps4commitment_purchase_enabled ? [
+        {
+          Sid      = "PS4CommitmentPurchaseTagReservedInstances"
+          Effect   = "Allow"
+          Action   = ["ec2:CreateTags"]
+          Resource = "arn:aws:ec2:*:*:reserved-instances/*"
+        },
+      ] : [],
+    )
   }) : null
 
   # ---------------------------------------------------------

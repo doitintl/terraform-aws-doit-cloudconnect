@@ -54,7 +54,7 @@ Besides Savings Plans, `PerfectScale for Commitments` grants Amazon EC2 Reserved
 - `PerfectScale for Commitments - Read & Recommend` reads your RI inventory, offerings, modifications and exchange quotes (`ec2:DescribeReservedInstances`, `ec2:DescribeReservedInstancesOfferings`, `ec2:DescribeReservedInstancesModifications`, `ec2:GetReservedInstancesExchangeQuote`) and your billing preferences (`billing:GetBillingPreferences`).
 - `PerfectScale for Commitments - Purchases` purchases RIs (`ec2:PurchaseReservedInstancesOffering`), exchanges Convertible RIs (`ec2:AcceptReservedInstancesExchangeQuote`), modifies the RIs it purchases (`ec2:ModifyReservedInstances`) and tags them (`ec2:CreateTags`).
 
-`ec2:ModifyReservedInstances` and `ec2:CreateTags` are granted on all resources. `ec2:CreateTags` can tag any EC2 resource, not only Reserved Instances.
+`ec2:ModifyReservedInstances` is granted on all resources. `ec2:CreateTags` is limited to Reserved Instances (`arn:aws:ec2:*:*:reserved-instances/*`), so it cannot tag other EC2 resources. Savings Plans are tagged with `savingsplans:TagResource`, which is granted on all resources.
 
 Leave `PerfectScale for Commitments - Purchases` out of `additional_features` if you don't want to grant the purchase, exchange, modify and tag permissions.
 
