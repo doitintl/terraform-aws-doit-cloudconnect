@@ -8,7 +8,7 @@ terraform {
     }
     doit = {
       source  = "doitintl/doit"
-      version = ">= 1.5.0"
+      version = ">= 1.14.0"
     }
     time = {
       source  = "hashicorp/time"
