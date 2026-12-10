@@ -3,7 +3,29 @@ mock_provider "aws" {
     defaults = { arn = "arn:aws:iam::123456789012:oidc-provider/mock" }
   }
 }
-mock_provider "doit" {}
+
+mock_provider "doit" {
+  mock_data "doit_cloudconnect_aws_requirements" {
+    defaults = {
+      catalog_version       = "sha256:test"
+      policy_version        = "2026-12-03"
+      trust_policy_document = "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::068664126052:root\"},\"Action\":\"sts:AssumeRole\",\"Condition\":{\"StringEquals\":{\"sts:ExternalId\":\"x\"}}}]}"
+      identity = {
+        status             = "resolved"
+        kind               = "aws_iam_role"
+        role_name          = "doitintl_dci_cloudconnect"
+        external_id        = "x"
+        trusted_principals = ["arn:aws:iam::068664126052:root"]
+      }
+      inline_policies     = []
+      managed_policy_arns = []
+      policies            = []
+      oidc_providers      = []
+      auxiliary_roles     = []
+    }
+  }
+}
+
 mock_provider "time" {}
 
 variables {
@@ -11,6 +33,45 @@ variables {
   account_id          = "123456789012"
   additional_features = ["expert-advice"]
 }
+
+run "policy_version_ok_pinned" {
+  command = plan
+  variables {
+    policy_version = "2026-12-01"
+  }
+}
+
+run "policy_version_ok_null" {
+  command = plan
+  variables {
+    policy_version = null
+  }
+}
+
+run "policy_version_bad_latest" {
+  command = plan
+  variables {
+    policy_version = "latest"
+  }
+  expect_failures = [var.policy_version]
+}
+
+run "policy_version_bad_short_date" {
+  command = plan
+  variables {
+    policy_version = "2026-1-1"
+  }
+  expect_failures = [var.policy_version]
+}
+
+run "policy_version_bad_empty" {
+  command = plan
+  variables {
+    policy_version = ""
+  }
+  expect_failures = [var.policy_version]
+}
+
 run "host_ok_0" {
   command = plan
   variables {

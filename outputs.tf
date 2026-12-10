@@ -13,29 +13,32 @@ output "enabled_features" {
   value       = local.final_feature_list
 }
 
+output "policy_version" {
+  description = "Resolved immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD)"
+  value       = data.doit_cloudconnect_aws_requirements.this.policy_version
+}
+
+output "catalog_version" {
+  description = "Catalog version hash returned by the DoiT Cloud Connect requirements API"
+  value       = data.doit_cloudconnect_aws_requirements.this.catalog_version
+}
+
 output "custom_policy_arns" {
   description = "Map of policy type to customer-managed policy ARN"
-  value = merge(
-    { core = aws_iam_policy.core.arn },
-    local.has_write_features ? { write = aws_iam_policy.write[0].arn } : {},
-    length(aws_iam_policy.real_time_data) > 0 ? { real_time_data = aws_iam_policy.real_time_data[0].arn } : {},
-    length(aws_iam_policy.composer) > 0 ? { composer = aws_iam_policy.composer[0].arn } : {},
-    length(aws_iam_policy.attribute) > 0 ? { attribute = aws_iam_policy.attribute[0].arn } : {},
-    length(aws_iam_policy.reflex) > 0 ? { reflex = aws_iam_policy.reflex[0].arn } : {},
-  )
+  value = {
+    for name, policy in aws_iam_policy.managed :
+    replace(name, "-", "_") => policy.arn
+  }
 }
 
 output "aws_managed_policy_arns" {
   description = "List of AWS managed policy ARNs attached to the role"
-  value = concat(
-    values(local.aws_managed_policy_arns),
-    local.reflex_enabled ? values(local.reflex_managed_policy_arns) : [],
-  )
+  value       = sort(tolist(local.aws_managed_policy_arns))
 }
 
 output "support_gateway_role_arn" {
   description = "ARN of the DoiT Support Gateway role (Expert Advice feature)"
-  value       = local.expert_advice_enabled ? aws_iam_role.support_gateway[0].arn : null
+  value       = try(aws_iam_role.auxiliary["support-gateway"].arn, null)
 }
 
 output "cloudconnect_time_linked" {

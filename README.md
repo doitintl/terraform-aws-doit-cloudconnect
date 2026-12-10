@@ -9,11 +9,10 @@ This module is published to the [Terraform Registry](https://registry.terraform.
 
 ## What it does
 
+- Resolves required IAM policies, AWS managed policies, auxiliary roles, and OIDC providers directly from the DoiT Cloud Connect requirements API (`data.doit_cloudconnect_aws_requirements`), pinned to an immutable `policy_version` so permissions stay stable across runs
 - Creates an IAM role with a trust policy allowing DoiT to assume it via `sts:AssumeRole` with an external ID
-- Attaches a **core** read-only managed policy (always present)
-- Attaches a **write** managed policy when write features are selected
-- Attaches feature-specific policies for **Composer**, **RealTimeData**, **Attribute**, and **Expert Advice**
-- Attaches three AWS managed policies: `SecurityAudit`, `AWSSavingsPlansReadOnlyAccess`, `AWSBillingReadOnlyAccess`
+- Attaches the API-resolved customer-managed policies (automatically split to stay within AWS's 6,144-byte policy size limit and 10 managed policies per role quota) and AWS managed policies
+- Creates feature-specific auxiliary roles and OIDC providers returned by the API (such as Spot Scaling and Expert Advice)
 - Registers the account with DoiT CloudConnect after AWS resources are in place
 
 ## Supported features
@@ -60,16 +59,11 @@ Leave `PerfectScale for Commitments - Purchases` out of `additional_features` if
 
 ### Managed policy quota
 
-IAM limits each role to 10 attached managed policies by default. Selecting every optional feature exceeds that limit. The module attaches:
+IAM limits each role to 10 attached managed policies by default. The DoiT Cloud Connect requirements API renders customer-managed policies within AWS's 6,144-byte policy size limit and keeps total managed policy attachments on the primary role at or below 10.
 
-- always: the core policy plus `SecurityAudit`, `AWSSavingsPlansReadOnlyAccess` and `AWSBillingReadOnlyAccess`
-- one policy each for write features, `Real-time anomalies`, `DCI Composer` and `Attribute`
-- three for `Reflex`: its own policy plus `ViewOnlyAccess` and `AWSSupportAccess`
+### Policy version pinning
 
-The quota is only exceeded when write features, `Real-time anomalies`, `DCI
-Composer`, `Attribute` and `Reflex` are all selected. In that case, request an
-increase of the IAM **Managed policies per role** quota in Service Quotas
-before running `terraform apply`.
+The module pins `policy_version` (default `"2026-12-03"`) when calling `data.doit_cloudconnect_aws_requirements` so repeated `terraform plan` / `terraform apply` runs produce deterministic IAM policies even when DoiT publishes newer permission snapshots. Override `policy_version` to adopt a newer snapshot intentionally, or set it to `null` to track the latest published snapshot.
 
 ## Prerequisites
 
@@ -167,7 +161,7 @@ module "doit_cloudconnect" {
 | ---- | ------- |
 | terraform | >= 1.3 |
 | aws | ~> 6.50 |
-| doit | >= 1.5.0 |
+| doit | >= 1.14.0 |
 | time | ~> 0.13 |
 
 ## Providers
@@ -175,65 +169,53 @@ module "doit_cloudconnect" {
 | Name | Version |
 | ---- | ------- |
 | aws | ~> 6.50 |
-| doit | >= 1.5.0 |
+| doit | >= 1.14.0 |
 | time | ~> 0.13 |
 
 ## Resources
 
 | Name | Type |
 | ---- | ---- |
-| [aws_iam_openid_connect_provider.concedefy](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_openid_connect_provider) | resource |
-| [aws_iam_openid_connect_provider.support_cre](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_openid_connect_provider) | resource |
-| [aws_iam_policy.attribute](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
-| [aws_iam_policy.composer](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
-| [aws_iam_policy.core](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
-| [aws_iam_policy.real_time_data](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
-| [aws_iam_policy.reflex](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
-| [aws_iam_policy.write](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
-| [aws_iam_role.asg_opt](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
+| [aws_iam_openid_connect_provider.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_openid_connect_provider) | resource |
+| [aws_iam_policy.managed](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
+| [aws_iam_role.auxiliary](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
 | [aws_iam_role.doit_role](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
-| [aws_iam_role.support_diagnostics](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
-| [aws_iam_role.support_gateway](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
-| [aws_iam_role_policy.asg_opt](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
-| [aws_iam_role_policy.partner_access](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
-| [aws_iam_role_policy.support_gateway_inline](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
-| [aws_iam_role_policy_attachment.attribute](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy.auxiliary_inline](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
+| [aws_iam_role_policy.inline](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
+| [aws_iam_role_policy_attachment.auxiliary_managed](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_iam_role_policy_attachment.aws_managed](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.composer](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.core](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.real_time_data](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.reflex](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.reflex_managed](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.support_diagnostics](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.support_gateway](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.write](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy_attachment.managed](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_s3_bucket_notification.real_time_data](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_notification) | resource |
 | [doit_cloudconnect_aws_account.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/cloudconnect_aws_account) | resource |
 | [time_sleep.iam_propagation](https://registry.terraform.io/providers/hashicorp/time/latest/docs/resources/sleep) | resource |
+| [doit_cloudconnect_aws_requirements.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/data-sources/cloudconnect_aws_requirements) | data source |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
 | account_id | Customer AWS Account ID | `string` | n/a | yes |
-| external_id | External ID from the DoiT Console for the IAM role trust policy | `string` | n/a | yes |
 | additional_features | List of optional DCI features to enable. Customer-facing feature names are mapped to backend feature IDs. 'core' is always included automatically. | `list(string)` | `[]` | no |
 | additional_trust_policy_statements | Extra statements appended to the role trust policy, as IAM policy statement objects. | `any` | `[]` | no |
-| doit_account_id | DoiT AWS account ID for the trust policy principal | `string` | `"068664126052"` | no |
-| doit_principal_arns | Restricts the trust policy to these DoiT IAM principals (e.g. a specific role) instead of the entire doit_account_id root. Must be in doit_account_id. Null keeps the account root. | `list(string)` | `null` | no |
-| expert_advice_concedefy_audience | Audience of the DoiT Concedefy OIDC provider for Expert Advice. Null uses the DoiT production audience. Override only when instructed by DoiT. | `string` | `null` | no |
-| expert_advice_support_oidc_host | Host of the DoiT Support OIDC provider for Expert Advice. Null uses the DoiT production host. Override only when instructed by DoiT. | `string` | `null` | no |
+| doit_account_id | Optional override for the DoiT AWS account ID in the trust policy principal. When null, uses the principal returned by the DoiT requirements API. | `string` | `null` | no |
+| doit_principal_arns | Restricts the trust policy to these DoiT IAM principals (e.g. a specific role) instead of the entire doit_account_id root. Must be in doit_account_id. Null keeps the API trust policy principal. | `list(string)` | `null` | no |
+| expert_advice_concedefy_audience | Audience of the DoiT Concedefy OIDC provider for Expert Advice. Null uses the audience returned by the DoiT requirements API. Override only when instructed by DoiT. | `string` | `null` | no |
+| expert_advice_support_oidc_host | Host of the DoiT Support OIDC provider for Expert Advice. Null uses the host returned by the DoiT requirements API. Override only when instructed by DoiT. | `string` | `null` | no |
+| external_id | External ID from the DoiT Console for the IAM role trust policy. When null, the module uses the external ID returned by the DoiT Cloud Connect requirements API. | `string` | `null` | no |
 | feature_config | Per-feature configuration. Required keys depend on the feature. | `map(map(string))` | `{}` | no |
+| policy_version | Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot. | `string` | `"2026-12-03"` | no |
 
 ## Outputs
 
 | Name | Description |
 | ---- | ----------- |
 | aws_managed_policy_arns | List of AWS managed policy ARNs attached to the role |
+| catalog_version | Catalog version hash returned by the DoiT Cloud Connect requirements API |
 | cloudconnect_supported_features | Supported DCI features and permission status returned by DoiT |
 | cloudconnect_time_linked | ISO 8601 timestamp returned by DoiT when the CloudConnect account was linked |
 | custom_policy_arns | Map of policy type to customer-managed policy ARN |
 | enabled_features | List of features enabled for this account |
+| policy_version | Resolved immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) |
 | role_arn | ARN of the created IAM role |
 | role_name | Name of the created IAM role |
 | support_gateway_role_arn | ARN of the DoiT Support Gateway role (Expert Advice feature) |
@@ -252,7 +234,7 @@ terraform {
     }
     doit = {
       source  = "doitintl/doit"
-      version = ">= 1.5.0"
+      version = ">= 1.14.0"
     }
   }
 }
