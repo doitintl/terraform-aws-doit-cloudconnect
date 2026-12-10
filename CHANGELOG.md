@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.3.0 (2026-12-10)
+
+**Full diff:** [`v0.2.1...v0.3.0`](../../compare/v0.2.1...v0.3.0)
+
+### Features
+
+- feat(ps4commitment): add reserved instance permissions (`eb820b0`)
+- feat(cur-export): add AWS CUR 2.0 export submodule (`ef4d19d`)
+
+### Bug Fixes
+
+- fix(ps4commitment): scope ec2:CreateTags to reserved instances (`39e76c2`)
+
+### Other Changes
+
+- docs(cur-export): pin submodule usage examples to 0.3.0 (`f382ab1`)
+
 ## v0.2.1 (2026-11-24)
 
 **Full diff:** [`v0.2.0...v0.2.1`](../../compare/v0.2.0...v0.2.1)
