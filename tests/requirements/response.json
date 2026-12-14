@@ -1,0 +1,148 @@
+{
+  "auxiliaryRoles": [
+    {
+      "inlinePolicies": [
+        {
+          "document": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"custom\",\"Effect\":\"Allow\",\"Action\":[\"support:*\"],\"Resource\":\"*\"}]}",
+          "name": "inline"
+        }
+      ],
+      "key": "support-gateway",
+      "managedPolicyArns": [
+        "arn:aws:iam::aws:policy/SecurityAudit"
+      ],
+      "maxSessionDuration": "PT6H",
+      "roleName": "DoiT-Support-Gateway",
+      "tags": {
+        "doit:support": "true",
+        "doit:version": "20260223023550"
+      },
+      "trustPolicyDocument": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":[\"arn:aws:iam::123456789012:oidc-provider/support.cre.doit-intl.com\",\"arn:aws:iam::123456789012:oidc-provider/securetoken.google.com/doit-support\"]},\"Action\":[\"sts:AssumeRoleWithWebIdentity\",\"sts:TagSession\"],\"Condition\":{\"StringEqualsIfExists\":{\"securetoken.google.com/doit-support:aud\":\"doit-support\",\"support.cre.doit-intl.com:aud\":\"123456789012\"},\"ForAllValues:StringEquals\":{\"sts:TransitiveTagKeys\":[\"DoitEnvironment\"]},\"Null\":{\"sts:TransitiveTagKeys\":false},\"StringEquals\":{\"aws:RequestTag/DoitEnvironment\":\"123456789012\"}}}]}"
+    },
+    {
+      "inlinePolicies": [],
+      "key": "support-diagnostics",
+      "managedPolicyArns": [
+        "arn:aws:iam::aws:policy/AWSPartnerLedSupportReadOnlyAccess"
+      ],
+      "roleName": "SupportDiagnostics",
+      "tags": {
+        "doit:support": "true"
+      },
+      "trustPolicyDocument": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"AWSDiagnosticToolsServiceOnly\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"ts.amazonaws.com\"},\"Action\":\"sts:AssumeRole\"}]}"
+    },
+    {
+      "description": "DoiT role to send asg events",
+      "inlinePolicies": [
+        {
+          "document": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"events:PutEvents\"],\"Resource\":\"*\"}]}",
+          "name": "doitintl-asg-opt"
+        }
+      ],
+      "key": "spot-scaling-asg-opt",
+      "managedPolicyArns": [],
+      "roleName": "doitintl-asg-opt",
+      "tags": {},
+      "trustPolicyDocument": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"events.amazonaws.com\"},\"Action\":\"sts:AssumeRole\"}]}"
+    }
+  ],
+  "catalogVersion": "sha256:test-catalog-version",
+  "identity": {
+    "externalId": "api-external-id",
+    "kind": "aws_iam_role",
+    "roleName": "doitintl_dci_cloudconnect",
+    "status": "resolved",
+    "trustedPrincipals": [
+      "arn:aws:iam::068664126052:root"
+    ]
+  },
+  "inlinePolicies": [
+    {
+      "description": "DoiT partner IAM read access.",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"iam:Get*\",\"iam:List*\"],\"Resource\":\"*\"}]}",
+      "name": "PartnerAccess"
+    }
+  ],
+  "managedPolicyArns": [
+    "arn:aws:iam::aws:policy/AWSBillingReadOnlyAccess",
+    "arn:aws:iam::aws:policy/AWSSavingsPlansReadOnlyAccess",
+    "arn:aws:iam::aws:policy/SecurityAudit"
+  ],
+  "oidcProviders": [
+    {
+      "clientIdList": [
+        "123456789012"
+      ],
+      "key": "support-cre",
+      "tags": {
+        "doit:support": "true"
+      },
+      "thumbprintList": [
+        "15c2b40aa2f322798666a6b332aaa03a6773019b",
+        "08745487e891c19e3078c1f2a07e452950ef36f6"
+      ],
+      "url": "https://support.cre.doit-intl.com"
+    },
+    {
+      "clientIdList": [
+        "doit-support"
+      ],
+      "key": "concedefy",
+      "tags": {
+        "doit:support": "true"
+      },
+      "thumbprintList": [
+        "08745487e891c19e3078c1f2a07e452950ef36f6"
+      ],
+      "url": "https://securetoken.google.com/doit-support"
+    }
+  ],
+  "policies": [
+    {
+      "description": "DoiT core read-only permissions.",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"CorePolicy\",\"Effect\":\"Allow\",\"Action\":[\"ec2:Describe*\"],\"Resource\":\"*\"}]}",
+      "name": "core"
+    },
+    {
+      "description": "DoiT Attribute read-only and Cost Explorer update permissions.",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"ce:Get*\",\"ce:StartSavingsPlansPurchaseRecommendationGeneration\",\"ce:UpdateCostAllocationTagsStatus\"],\"Resource\":\"*\"}]}",
+      "name": "attribute"
+    },
+    {
+      "description": "write",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[]}",
+      "name": "write"
+    },
+    {
+      "description": "rtd",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[]}",
+      "name": "real-time-data"
+    },
+    {
+      "description": "composer",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[]}",
+      "name": "composer"
+    },
+    {
+      "description": "reflex",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[]}",
+      "name": "reflex"
+    },
+    {
+      "description": "reflex part 2",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[]}",
+      "name": "reflex-2"
+    }
+  ],
+  "policyVersion": "2026-12-03",
+  "trustPolicyDocument": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::068664126052:root\"},\"Action\":\"sts:AssumeRole\",\"Condition\":{\"StringEquals\":{\"sts:ExternalId\":\"api-external-id\"}}}]}",
+  "scopeKind": "aws_account",
+  "accountId": "123456789012",
+  "preconditions": {
+    "status": "satisfied",
+    "findings": []
+  },
+  "features": [],
+  "artifacts": [],
+  "followUps": []
+}

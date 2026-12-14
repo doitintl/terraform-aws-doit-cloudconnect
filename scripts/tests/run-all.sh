@@ -16,7 +16,7 @@ require() {
   }
 }
 
-for tool in terraform tflint terraform-docs; do
+for tool in python3 terraform tflint terraform-docs; do
   require "$tool"
 done
 
@@ -39,6 +39,9 @@ for dir in . modules/*/; do
     terraform -chdir="$dir" test
   fi
 done
+
+section "Cloud Connect requirements"
+python3 scripts/tests/test-requirements.py
 
 section "tflint"
 tflint --init >/dev/null

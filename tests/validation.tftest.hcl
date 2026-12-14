@@ -17,11 +17,7 @@ mock_provider "doit" {
         external_id        = "x"
         trusted_principals = ["arn:aws:iam::068664126052:root"]
       }
-      inline_policies     = []
       managed_policy_arns = []
-      policies            = []
-      oidc_providers      = []
-      auxiliary_roles     = []
     }
   }
 }

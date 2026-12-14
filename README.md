@@ -271,11 +271,11 @@ Changes to this module reach customers through the Terraform Registry. Treat inp
 
 ### Prerequisites
 
-- [Terraform](https://developer.hashicorp.com/terraform/install) 1.7 or later, for `terraform test`
+- [Terraform](https://developer.hashicorp.com/terraform/install) 1.17.2 for the test suite
 - [TFLint](https://github.com/terraform-linters/tflint)
 - [terraform-docs](https://terraform-docs.io/user-guide/installation/)
 - [pre-commit](https://pre-commit.com/#install)
-- [uv](https://docs.astral.sh/uv/), or `python3`, for the policy parity check
+- Python 3 for the local requirements API fixture (standard library only)
 
 ### Tests
 
@@ -285,7 +285,9 @@ Run every check that CI runs:
 scripts/tests/run-all.sh
 ```
 
-It checks formatting and validates the module and examples. Then it runs `terraform test`, TFLint and the README docs check, and finally compares the IAM policies with DoiT's CloudFormation member template. `terraform test` uses mock providers, so no AWS or DoiT credentials are needed.
+The script checks formatting, validates the module and examples, runs the tests, and checks lint and generated docs. No AWS or DoiT credentials are needed.
+
+Run `terraform test` for input validation. After `terraform init`, run `python3 scripts/tests/test-requirements.py` for feature plans. The script starts a local HTTP fixture so the DoiT provider reads nested IAM policies, roles and OIDC providers through its normal API client. AWS and time are mocked. The tests only plan changes.
 
 The Requirements, Inputs and Outputs sections of this README, between the `BEGIN_TF_DOCS` and `END_TF_DOCS` markers, are generated. After changing variables or outputs, run `terraform-docs .` instead of editing that block by hand.
 

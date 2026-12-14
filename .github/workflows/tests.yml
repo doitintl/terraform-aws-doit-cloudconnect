@@ -36,6 +36,9 @@ jobs:
             fi
           done
 
+      - name: Test Cloud Connect requirements
+        run: python3 scripts/tests/test-requirements.py
+
   # Validates the module and examples on the lowest Terraform version that
   # versions.tf allows, and on the version used for development.
   validate:

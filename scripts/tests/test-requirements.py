@@ -1,0 +1,70 @@
+"""Exercise the provider's nested requirements response with a loopback API."""
+
+import json
+import subprocess
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from threading import Thread
+
+ROOT = Path(__file__).resolve().parents[2]
+TESTS = Path("tests/requirements")
+
+
+class RequirementsHandler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        if not self.path.endswith("/aws/requirements"):
+            self.send_error(404)
+            return
+
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        response = json.loads((ROOT / TESTS / "response.json").read_text())
+        for field in ("scopeKind", "accountId", "policyVersion"):
+            if request.get(field) != response[field]:
+                self.send_error(400, f"Unexpected {field}")
+                return
+
+        features = set(request["featureIds"])
+        if "real-time-data" in features:
+            if request.get("featureInputs", {}).get("realTimeData") != {
+                "bucketName": "example-bucket",
+                "bucketRegion": "us-east-1",
+            }:
+                self.send_error(400, "Unexpected real-time data inputs")
+                return
+
+        # Include the shared write policy and both parts of the split Reflex policy.
+        names = features.copy()
+        if "spot-scaling" in features:
+            names.add("write")
+        if "reflex" in features:
+            names.add("reflex-2")
+        response["policies"] = [p for p in response["policies"] if p["name"] in names]
+
+        roles = set()
+        if "spot-scaling" in features:
+            roles.add("spot-scaling-asg-opt")
+        if "expert-advice" in features:
+            roles.update(["support-gateway", "support-diagnostics"])
+        else:
+            response["oidcProviders"] = []
+        response["auxiliaryRoles"] = [r for r in response["auxiliaryRoles"] if r["key"] in roles]
+
+        body = json.dumps(response).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+if __name__ == "__main__":
+    with HTTPServer(("127.0.0.1", 0), RequirementsHandler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            result = subprocess.run(
+                ["terraform", "test", f"-test-directory={TESTS}", f"-var=fixture_port={server.server_port}"],
+                cwd=ROOT,
+            )
+        finally:
+            server.shutdown()
+        raise SystemExit(result.returncode)
