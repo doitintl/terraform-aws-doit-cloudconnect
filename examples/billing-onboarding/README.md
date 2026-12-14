@@ -2,7 +2,7 @@
 
 Provisions a complete AWS billing onboarding setup in your AWS Organizations management (payer) account in a single `terraform apply`:
 
-1. Creates a hardened S3 bucket (SSE-S3 `AES256`), bucket policy, and CUR 2.0 Data Export using `modules/cur-export`.
+1. Creates a hardened S3 bucket (SSE-S3 `AES256`), bucket policy, and CUR 2.0 Data Export using `modules/cur-export` (which ships DoiT's standard CUR 2.0 settings independently; callers wanting API-driven export settings can wire `module.billing_onboarding.export` into `aws_bcmdataexports_export` directly).
 2. Creates the required AWS IAM role (`doitintl_cmp`), customer-managed policy, and attachment directly with the `aws` provider using outputs from `modules/billing-onboarding` (`doit_billing_v2_aws_requirements`).
 3. Registers and auto-activates the AWS billing account in DoiT via `modules/billing-onboarding` (`doit_billing_v2_aws_account` with `ready_to_activate = true`).
 

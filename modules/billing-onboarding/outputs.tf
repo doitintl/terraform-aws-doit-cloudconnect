@@ -3,6 +3,16 @@ output "role_name" {
   value       = data.doit_billing_v2_aws_requirements.this.role_name
 }
 
+output "role_path" {
+  description = "IAM path where DoiT expects the billing role to be created."
+  value       = data.doit_billing_v2_aws_requirements.this.role_path
+}
+
+output "role_description" {
+  description = "Description to set on the AWS IAM role created for DoiT billing."
+  value       = data.doit_billing_v2_aws_requirements.this.role_description
+}
+
 output "external_id" {
   description = "External ID required by the IAM role trust policy (the DoiT customer ID)."
   value       = data.doit_billing_v2_aws_requirements.this.external_id
@@ -15,8 +25,13 @@ output "trust_policy_document" {
 }
 
 output "policies" {
-  description = "Customer-managed IAM policies to create and attach to the billing role, each with name, description, and JSON document."
+  description = "Customer-managed IAM policies to create and attach to the billing role, each with name, path, description, and JSON document."
   value       = data.doit_billing_v2_aws_requirements.this.policies
+}
+
+output "export" {
+  description = "CUR 2.0 Data Export configuration, S3 encryption algorithm, and bucket policy document returned by the DoiT requirements API."
+  value       = data.doit_billing_v2_aws_requirements.this.export
 }
 
 output "prerequisites" {

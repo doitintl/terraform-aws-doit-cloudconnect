@@ -81,11 +81,14 @@ module "billing_onboarding" {
 | activate_time | Timestamp when DoiT activated AWS billing for the account. |
 | activation | Post-activation actions triggered by DoiT during onboarding creation (for example, member-account asset discovery status). |
 | errors | Onboarding errors recorded by DoiT, if any. |
+| export | CUR 2.0 Data Export configuration, S3 encryption algorithm, and bucket policy document returned by the DoiT requirements API. |
 | exports | Billing exports discovered by DoiT in the configured S3 bucket. |
 | external_id | External ID required by the IAM role trust policy (the DoiT customer ID). |
-| policies | Customer-managed IAM policies to create and attach to the billing role, each with name, description, and JSON document. |
+| policies | Customer-managed IAM policies to create and attach to the billing role, each with name, path, description, and JSON document. |
 | prerequisites | Ordered AWS prerequisite steps returned by the DoiT onboarding API. |
+| role_description | Description to set on the AWS IAM role created for DoiT billing. |
 | role_name | Exact IAM role name DoiT expects in the AWS management (payer) account. |
+| role_path | IAM path where DoiT expects the billing role to be created. |
 | state | Current onboarding state of the AWS billing account in DoiT. |
 | trust_policy_document | Compact JSON trust policy document for aws_iam_role.assume_role_policy. |
 <!-- END_TF_DOCS -->

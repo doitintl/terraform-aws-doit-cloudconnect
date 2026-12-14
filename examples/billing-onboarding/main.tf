@@ -6,6 +6,8 @@ provider "doit" {}
 data "aws_caller_identity" "current" {}
 
 # 1. Create the hardened S3 bucket (SSE-S3 AES256), bucket policy, and CUR 2.0 Data Export.
+#    modules/cur-export maintains DoiT's standard CUR 2.0 settings independently;
+#    to drive the export directly from the API instead, use module.billing_onboarding.export.
 module "cur_export" {
   source = "../../modules/cur-export"
 
@@ -21,8 +23,8 @@ module "cur_export" {
 #    requirements resolved by module.billing_onboarding.
 resource "aws_iam_role" "doit_billing" {
   name               = module.billing_onboarding.role_name
-  path               = "/"
-  description        = "DoiT International SaaS Console"
+  path               = module.billing_onboarding.role_path
+  description        = module.billing_onboarding.role_description
   assume_role_policy = module.billing_onboarding.trust_policy_document
   tags               = var.tags
 }
@@ -31,7 +33,7 @@ resource "aws_iam_policy" "doit_billing" {
   for_each = { for p in module.billing_onboarding.policies : p.name => p }
 
   name        = each.value.name
-  path        = "/"
+  path        = each.value.path
   description = each.value.description
   policy      = each.value.document
   tags        = var.tags
