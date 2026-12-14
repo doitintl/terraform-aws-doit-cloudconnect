@@ -20,6 +20,7 @@ locals {
     "dci composer"                                    = "composer"
     "expert advice"                                   = "expert-advice"
     "reflex"                                          = "reflex"
+    "findings"                                        = "findings"
   }
 
   additional_feature_ids = [

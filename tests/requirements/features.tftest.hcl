@@ -81,8 +81,8 @@ run "api_defaults_and_pinned_policy_version" {
   }
 
   assert {
-    condition     = data.doit_cloudconnect_v2_aws_requirements.this.policy_version == "2026-12-03" && output.policy_version == "2026-12-03"
-    error_message = "expected pinned default policy_version 2026-12-03"
+    condition     = data.doit_cloudconnect_v2_aws_requirements.this.policy_version == "2026-12-11" && output.policy_version == "2026-12-11"
+    error_message = "expected pinned default policy_version 2026-12-11"
   }
 
   assert {
@@ -248,5 +248,23 @@ run "all_features_stay_within_aws_10_policy_limit_and_support_split_policies" {
   assert {
     condition     = aws_iam_role.auxiliary["spot-scaling-asg-opt"].name == "doitintl-asg-opt"
     error_message = "expected spot-scaling auxiliary role"
+  }
+}
+
+run "findings_selected" {
+  command = plan
+
+  variables {
+    additional_features = ["findings"]
+  }
+
+  assert {
+    condition     = contains(keys(aws_iam_role_policy_attachment.managed), "findings") && contains(doit_cloudconnect_aws_account.this.enabled_features, "findings")
+    error_message = "Findings should attach its policy and register with DoiT CloudConnect."
+  }
+
+  assert {
+    condition     = length(jsondecode(aws_iam_policy.managed["findings"].policy).Statement[0].Action) == 19
+    error_message = "expected the 19 Findings actions from the requirements API"
   }
 }

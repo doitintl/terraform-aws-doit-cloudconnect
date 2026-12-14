@@ -132,9 +132,14 @@
       "description": "reflex part 2",
       "document": "{\"Version\":\"2012-10-17\",\"Statement\":[]}",
       "name": "reflex-2"
+    },
+    {
+      "description": "findings",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"apigateway:GET\",\"backup:Describe*\",\"backup:List*\",\"cloudformation:Describe*\",\"ecr:Describe*\",\"inspector2:BatchGetFindingDetails\",\"inspector2:List*\",\"network-firewall:Describe*\",\"network-firewall:List*\",\"networkmanager:Get*\",\"networkmanager:List*\",\"pricing:GetProducts\",\"ram:Get*\",\"support:DescribeCommunications\",\"support:DescribeServices\",\"support:DescribeSeverityLevels\",\"tag:GetTagValues\",\"trustedadvisor:ListChecks\",\"trustedadvisor:ListRecommendationsForResource\"],\"Resource\":\"*\"}]}",
+      "name": "findings"
     }
   ],
-  "policyVersion": "2026-12-03",
+  "policyVersion": "2026-12-11",
   "trustPolicyDocument": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::068664126052:root\"},\"Action\":\"sts:AssumeRole\",\"Condition\":{\"StringEquals\":{\"sts:ExternalId\":\"api-external-id\"}}}]}",
   "scopeKind": "aws_account",
   "accountId": "123456789012",
