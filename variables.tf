@@ -1,11 +1,12 @@
 variable "external_id" {
-  description = "External ID from the DoiT Console for the IAM role trust policy"
+  description = "External ID from the DoiT Console for the IAM role trust policy. When null, the module uses the external ID returned by the DoiT Cloud Connect requirements API."
   type        = string
+  default     = null
   sensitive   = true
 
   validation {
-    condition     = length(var.external_id) > 0
-    error_message = "external_id must not be empty."
+    condition     = var.external_id == null || length(var.external_id) > 0
+    error_message = "external_id must be null or a non-empty string."
   }
 }
 
@@ -19,19 +20,30 @@ variable "account_id" {
   }
 }
 
-variable "doit_account_id" {
-  description = "DoiT AWS account ID for the trust policy principal"
+variable "policy_version" {
+  description = "Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot."
   type        = string
-  default     = "068664126052"
+  default     = "2026-12-03"
 
   validation {
-    condition     = can(regex("^\\d{12}$", var.doit_account_id))
-    error_message = "doit_account_id must be a 12-digit AWS account ID."
+    condition     = var.policy_version == null || can(regex("^\\d{4}-\\d{2}-\\d{2}$", var.policy_version))
+    error_message = "policy_version must be null or a date formatted as YYYY-MM-DD."
+  }
+}
+
+variable "doit_account_id" {
+  description = "Optional override for the DoiT AWS account ID in the trust policy principal. When null, uses the principal returned by the DoiT requirements API."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.doit_account_id == null || can(regex("^\\d{12}$", var.doit_account_id))
+    error_message = "doit_account_id must be null or a 12-digit AWS account ID."
   }
 }
 
 variable "doit_principal_arns" {
-  description = "Restricts the trust policy to these DoiT IAM principals (e.g. a specific role) instead of the entire doit_account_id root. Must be in doit_account_id. Null keeps the account root."
+  description = "Restricts the trust policy to these DoiT IAM principals (e.g. a specific role) instead of the entire doit_account_id root. Must be in doit_account_id. Null keeps the API trust policy principal."
   type        = list(string)
   default     = null
 
@@ -85,7 +97,7 @@ variable "feature_config" {
 }
 
 variable "expert_advice_support_oidc_host" {
-  description = "Host of the DoiT Support OIDC provider for Expert Advice. Null uses the DoiT production host. Override only when instructed by DoiT."
+  description = "Host of the DoiT Support OIDC provider for Expert Advice. Null uses the host returned by the DoiT requirements API. Override only when instructed by DoiT."
   type        = string
   default     = null
 
@@ -96,7 +108,7 @@ variable "expert_advice_support_oidc_host" {
 }
 
 variable "expert_advice_concedefy_audience" {
-  description = "Audience of the DoiT Concedefy OIDC provider for Expert Advice. Null uses the DoiT production audience. Override only when instructed by DoiT."
+  description = "Audience of the DoiT Concedefy OIDC provider for Expert Advice. Null uses the audience returned by the DoiT requirements API. Override only when instructed by DoiT."
   type        = string
   default     = null
 

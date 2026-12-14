@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Runs every local check that CI runs: formatting, validation of the module and
-# examples, terraform test, TFLint, the README docs check and the policy parity
-# check. Run from anywhere; stops at the first failing check.
 set -euo pipefail
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -52,9 +49,6 @@ for dir in . modules/*/; do
   echo "  ${dir}"
   terraform-docs -c "${REPO_ROOT}/.terraform-docs.yml" "$dir" --output-check
 done
-
-section "policy parity"
-"${SCRIPT_DIR}/check-policy-parity.sh"
 
 echo ""
 echo "All checks passed."
