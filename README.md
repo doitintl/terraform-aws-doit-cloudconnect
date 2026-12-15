@@ -65,7 +65,9 @@ Run `terraform init -upgrade` to install `doitintl/doit` 1.14.0 or later, then r
 
 The new policy lists 144 action patterns. It omits the former `eks:AccessKubernetesApi` grant and the explicit deny on Support writes. Reflex does not grant those writes, but the old deny no longer blocks grants from other policies. Review any separately attached policies and dependencies on the previous access before applying.
 
-**Real-time anomalies.** The bucket name and region can come from resources created in the same apply. The module resolves the bucket policy separately using the same snapshot. The account ID, feature selection and policy version must be known at plan time. A module-wide `depends_on` can also defer requirements discovery until apply.
+**New accounts and existing deployments.** Create the account and complete its DoiT asset association before planning this module. A blocked requirements response stops the plan even if the API returns a trust policy. The module keeps the Terraform role name `doitintl_dci_cloudconnect` regardless of the registered role name. If that name is already in use, coordinate ownership before importing it into Terraform.
+
+**Real-time anomalies.** The bucket name and region can come from resources created in the same apply. The module resolves the bucket policy separately using the same snapshot. The account ID, feature selection and policy version must be known at plan time. A module-wide `depends_on` can also defer requirements discovery until apply. The module waits for bucket-specific validation before configuring notifications. A successful write replaces the entire bucket notification configuration, so use a dedicated bucket if other notifications must be preserved.
 
 ### Managed policy quota
 

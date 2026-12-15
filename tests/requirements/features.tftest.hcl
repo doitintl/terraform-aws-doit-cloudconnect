@@ -40,6 +40,37 @@ run "core_without_attribute" {
   }
 }
 
+run "blocked_account_with_trust_document" {
+  command = plan
+
+  variables {
+    additional_features = ["composer"]
+  }
+
+  expect_failures = [data.doit_cloudconnect_v2_aws_requirements.this]
+}
+
+run "lost_spot_entitlement" {
+  command = plan
+
+  variables {
+    additional_features = ["spot-scaling"]
+  }
+
+  expect_failures = [data.doit_cloudconnect_v2_aws_requirements.this]
+}
+
+run "blocked_bucket_requirements" {
+  command = plan
+
+  variables {
+    additional_features = ["real-time-data"]
+    feature_config      = { real-time-data = { bucket_name = "example-bucket", bucket_region = "us-east-1" } }
+  }
+
+  expect_failures = [data.doit_cloudconnect_v2_aws_requirements.real_time_data]
+}
+
 run "api_defaults_and_pinned_policy_version" {
   command = plan
 
@@ -47,6 +78,15 @@ run "api_defaults_and_pinned_policy_version" {
     target          = aws_iam_policy.managed["attribute"]
     override_during = plan
     values          = { arn = "arn:aws:iam::123456789012:policy/attribute" }
+  }
+
+  assert {
+    condition = (
+      aws_iam_role.doit_role.name == "doitintl_dci_cloudconnect" &&
+      aws_iam_policy.managed["core"].name == "doitintl_dci_cloudconnect-core" &&
+      data.doit_cloudconnect_v2_aws_requirements.this.identity.role_name == "CloudFormationRole"
+    )
+    error_message = "An existing CloudFormation role must not rename the Terraform role or policies."
   }
 
   assert {
@@ -155,6 +195,7 @@ run "reflex_upgrade" {
 
   assert {
     condition = (
+      tolist(output.enabled_features) == tolist(["core", "reflex"]) &&
       toset(keys(aws_iam_role_policy_attachment.managed)) == toset(["core", "reflex"]) &&
       aws_iam_policy.managed["reflex"].name == "doitintl_dci_cloudconnect-reflex" &&
       aws_iam_policy.managed["reflex"].policy == local.base_policies["reflex"].document &&

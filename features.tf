@@ -1,8 +1,6 @@
 locals {
-  role_name = coalesce(
-    try(data.doit_cloudconnect_v2_aws_requirements.this.identity.role_name, null),
-    "doitintl_dci_cloudconnect",
-  )
+  # The API may describe a role owned by another deployment, such as CloudFormation.
+  role_name = "doitintl_dci_cloudconnect"
 
   feature_name_to_id = {
     "fsk8s_auto_connect"                              = "fsk8s_auto_connect"
@@ -24,10 +22,10 @@ locals {
     "reflex"                                          = "reflex"
   }
 
-  additional_feature_ids = distinct([
+  additional_feature_ids = [
     for feature in var.additional_features :
     local.feature_name_to_id[lower(trimspace(feature))]
-  ])
+  ]
 
   final_feature_list = distinct(concat(["core"], local.additional_feature_ids))
 

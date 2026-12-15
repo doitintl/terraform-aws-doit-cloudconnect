@@ -3,6 +3,13 @@ data "doit_cloudconnect_v2_aws_requirements" "this" {
   account_id     = var.account_id
   feature_ids    = setsubtract(local.final_feature_list, ["real-time-data"])
   policy_version = var.policy_version
+
+  lifecycle {
+    postcondition {
+      condition     = try(self.preconditions.status, null) == "satisfied"
+      error_message = "Cloud Connect requirements are not satisfied. ${try(join(" ", [for finding in self.preconditions.findings : finding.message]), "")}"
+    }
+  }
 }
 
 # A bucket created in the same plan defers this read until apply. Keep the
@@ -30,6 +37,11 @@ data "doit_cloudconnect_v2_aws_requirements" "real_time_data" {
     precondition {
       condition     = local.real_time_data_bucket_region != ""
       error_message = "feature_config.real-time-data.bucket_region is required when real-time-data feature is enabled."
+    }
+
+    postcondition {
+      condition     = try(self.preconditions.status, null) == "satisfied"
+      error_message = "Cloud Connect requirements are not satisfied. ${try(join(" ", [for finding in self.preconditions.findings : finding.message]), "")}"
     }
 
     postcondition {

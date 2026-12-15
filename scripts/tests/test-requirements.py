@@ -43,6 +43,21 @@ class RequirementsHandler(BaseHTTPRequestHandler):
                 self.send_error(400, "Unexpected real-time data inputs")
                 return
 
+        # A blocked response may still include a usable trust document and policies.
+        if features == {"core", "composer"}:
+            response["preconditions"] = {
+                "status": "blocked",
+                "findings": [{"code": "aws_asset_not_associated", "message": "Account not associated."}],
+            }
+        elif features in ({"core", "spot-scaling"}, {"core", "real-time-data"}):
+            response["preconditions"] = {
+                "status": "blocked",
+                "findings": [{"code": "feature_not_entitled", "message": "Feature not entitled."}],
+            }
+            features.discard("spot-scaling")
+        elif features == {"core", "attribute", "expert-advice"}:
+            response["identity"]["roleName"] = "CloudFormationRole"
+
         # Exercise a synthetic split only in the all-features scenario.
         names = features.copy()
         if "spot-scaling" in features:

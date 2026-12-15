@@ -7,6 +7,7 @@ mock_provider "aws" {
 mock_provider "doit" {
   mock_data "doit_cloudconnect_v2_aws_requirements" {
     defaults = {
+      preconditions         = { status = "satisfied" }
       catalog_version       = "sha256:test"
       policy_version        = "2026-12-03"
       trust_policy_document = "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::068664126052:root\"},\"Action\":\"sts:AssumeRole\",\"Condition\":{\"StringEquals\":{\"sts:ExternalId\":\"x\"}}}]}"

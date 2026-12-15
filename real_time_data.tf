@@ -6,6 +6,10 @@ locals {
 resource "aws_s3_bucket_notification" "real_time_data" {
   count = local.real_time_data_enabled ? 1 : 0
 
+  # The notification replaces the whole bucket configuration. Wait for the
+  # bucket-specific postconditions even when the bucket is unknown at plan.
+  depends_on = [data.doit_cloudconnect_v2_aws_requirements.real_time_data]
+
   bucket = local.real_time_data_bucket_name
 
   topic {
