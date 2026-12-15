@@ -12,16 +12,4 @@ resource "aws_s3_bucket_notification" "real_time_data" {
     topic_arn = local.real_time_data_topic_arn
     events    = ["s3:ObjectCreated:*"]
   }
-
-  lifecycle {
-    precondition {
-      condition     = local.real_time_data_bucket_name != ""
-      error_message = "feature_config.real-time-data.bucket_name is required when real-time-data feature is enabled."
-    }
-
-    precondition {
-      condition     = local.real_time_data_bucket_region != ""
-      error_message = "feature_config.real-time-data.bucket_region is required when real-time-data feature is enabled."
-    }
-  }
 }

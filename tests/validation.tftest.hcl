@@ -245,3 +245,11 @@ run "aud_bad_5" {
   }
   expect_failures = [var.expert_advice_concedefy_audience]
 }
+
+run "reject_unknown_feature" {
+  command = plan
+  variables {
+    additional_features = ["unknown-feature"]
+  }
+  expect_failures = [var.additional_features]
+}

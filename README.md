@@ -11,7 +11,7 @@ This module is published to the [Terraform Registry](https://registry.terraform.
 
 - Resolves required IAM policies, AWS managed policies, auxiliary roles, and OIDC providers directly from the DoiT Cloud Connect requirements API (`data.doit_cloudconnect_v2_aws_requirements`), pinned to an immutable `policy_version` so permissions stay stable across runs
 - Creates an IAM role with a trust policy allowing DoiT to assume it via `sts:AssumeRole` with an external ID
-- Attaches the API-resolved customer-managed policies (automatically split to stay within AWS's 6,144-byte policy size limit and 10 managed policies per role quota) and AWS managed policies
+- Attaches the API-resolved customer-managed policies and AWS managed policies
 - Creates feature-specific auxiliary roles and OIDC providers returned by the API (such as Spot Scaling and Expert Advice)
 - Registers the account with DoiT CloudConnect after AWS resources are in place
 
@@ -26,7 +26,7 @@ This module is published to the [Terraform Registry](https://registry.terraform.
 | `Real-time anomalies`                             | `real-time-data`         | separate policy + bucket notification | S3 bucket access and object-created notifications to the DoiT prod SNS account `676206900418` (requires `bucket_name` and `bucket_region` config). Topic name is `realtime-event-topic-trigger` in `us-east-1` and `realtime-event-topic-trigger-<region>` elsewhere. |
 | `DCI Composer`                                    | `composer`               | separate policy                       | Broad read-only access for Composer                                                                                                                                                                                                                                   |
 | `Expert Advice`                                   | `expert-advice`          | separate resources                    | DoiT Support Gateway (OIDC providers, support roles)                                                                                                                                                                                                                  |
-| `Reflex`                                          | `reflex`                 | separate policy                       | Metadata-only read access for DoiT Reflex. AWS-managed `job-function/ViewOnlyAccess` and `AWSSupportAccess` (`SecurityAudit` already attached by core), plus a small policy for the reads they do not cover. Support write actions are denied.                        |
+| `Reflex`                                          | `reflex`                 | separate policy                       | Read permissions from the selected API snapshot. See [Upgrading from hardcoded policies](#upgrading-from-hardcoded-policies). |
 | `Attribute`                                       | `attribute`              | separate policy                       | Read access for Attribute cost and resource utilization analysis, plus Cost Explorer actions. See [Attribute permissions](#attribute-permissions).                                                                                      |
 
 Pass the customer feature names in `additional_features`. The module maps them to the backend IDs shown above when registering the account with DoiT CloudConnect.
@@ -57,9 +57,19 @@ Besides Savings Plans, `PerfectScale for Commitments` grants Amazon EC2 Reserved
 
 Leave `PerfectScale for Commitments - Purchases` out of `additional_features` if you don't want to grant the purchase, exchange, modify and tag permissions.
 
+### Upgrading from hardcoded policies
+
+Run `terraform init -upgrade` to install `doitintl/doit` 1.14.0 or later, then review `terraform plan`. The module moves existing roles, policies and attachments to their API keys automatically. A change to a managed policy description alone does not replace it. Keep the same account, feature selection and trust settings when comparing plans.
+
+**Reflex changes permissions.** With the 2026-12-03 snapshot, Terraform updates the existing `-reflex` policy and detaches `job-function/ViewOnlyAccess` and `AWSSupportAccess` from the primary role. Core retains `SecurityAudit`. Expert Advice has separate attachments on its gateway role.
+
+The new policy lists 144 action patterns. It omits the former `eks:AccessKubernetesApi` grant and the explicit deny on Support writes. Reflex does not grant those writes, but the old deny no longer blocks grants from other policies. Review any separately attached policies and dependencies on the previous access before applying.
+
+**Real-time anomalies.** The bucket name and region can come from resources created in the same apply. The module resolves the bucket policy separately using the same snapshot. The account ID, feature selection and policy version must be known at plan time. A module-wide `depends_on` can also defer requirements discovery until apply.
+
 ### Managed policy quota
 
-IAM limits each role to 10 attached managed policies by default. The DoiT Cloud Connect requirements API renders customer-managed policies within AWS's 6,144-byte policy size limit and keeps total managed policy attachments on the primary role at or below 10.
+The API can split a large policy into multiple attachments. Count both AWS-managed and customer-managed policies in the plan, including any attached outside this module. If the total exceeds the role's quota (10 by default), request an increase or select fewer features before applying.
 
 ### Policy version pinning
 
@@ -68,7 +78,7 @@ The module pins `policy_version` (default `"2026-12-03"`) when calling `data.doi
 ## Prerequisites
 
 - AWS credentials with permission to create IAM resources and configure S3 bucket notifications for Real-time anomalies
-- External ID from the DoiT Console
+- Optional external ID from the DoiT Console if you need to override the API value
 - DoiT API key for the DoiT Terraform provider
 
 Provide the DoiT API key through the `DOIT_API_TOKEN` environment variable:
@@ -188,6 +198,7 @@ module "doit_cloudconnect" {
 | [aws_s3_bucket_notification.real_time_data](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_notification) | resource |
 | [doit_cloudconnect_aws_account.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/cloudconnect_aws_account) | resource |
 | [time_sleep.iam_propagation](https://registry.terraform.io/providers/hashicorp/time/latest/docs/resources/sleep) | resource |
+| [doit_cloudconnect_v2_aws_requirements.real_time_data](https://registry.terraform.io/providers/doitintl/doit/latest/docs/data-sources/cloudconnect_v2_aws_requirements) | data source |
 | [doit_cloudconnect_v2_aws_requirements.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/data-sources/cloudconnect_v2_aws_requirements) | data source |
 
 ## Inputs

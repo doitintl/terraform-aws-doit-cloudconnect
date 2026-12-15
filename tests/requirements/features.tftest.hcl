@@ -133,6 +133,52 @@ run "oidc_and_trust_overrides" {
     condition     = jsondecode(aws_iam_role.auxiliary["support-gateway"].assume_role_policy).Statement[0].Condition.StringEqualsIfExists == { "securetoken.google.com/example-aud:aud" = "example-aud", "support.example.doit-intl.com:aud" = "123456789012" }
     error_message = "expected overridden OIDC audiences in support-gateway trust policy"
   }
+
+  assert {
+    condition = (
+      jsondecode(aws_iam_role.auxiliary["support-gateway"].assume_role_policy).Statement[0].Principal.Federated == [
+        "arn:aws:iam::123456789012:oidc-provider/support.example.doit-intl.com",
+        "arn:aws:iam::123456789012:oidc-provider/securetoken.google.com/example-aud",
+      ] &&
+      jsondecode(aws_iam_role.auxiliary["support-gateway"].assume_role_policy).Statement[0].Condition.StringEquals["aws:RequestTag/Service"] == "doit-support"
+    )
+    error_message = "Only OIDC principals and audience claims should change, even when tag values match the old audience."
+  }
+}
+
+run "reflex_upgrade" {
+  command = plan
+
+  variables {
+    additional_features = [" Reflex ", "reflex"]
+  }
+
+  assert {
+    condition = (
+      toset(keys(aws_iam_role_policy_attachment.managed)) == toset(["core", "reflex"]) &&
+      aws_iam_policy.managed["reflex"].name == "doitintl_dci_cloudconnect-reflex" &&
+      aws_iam_policy.managed["reflex"].policy == local.base_policies["reflex"].document &&
+      toset(keys(aws_iam_role_policy_attachment.aws_managed)) == toset([
+        "arn:aws:iam::aws:policy/SecurityAudit",
+        "arn:aws:iam::aws:policy/AWSSavingsPlansReadOnlyAccess",
+        "arn:aws:iam::aws:policy/AWSBillingReadOnlyAccess",
+      ])
+    )
+    error_message = "Reuse the Reflex policy name with the API document and only the Core AWS attachments."
+  }
+}
+
+run "bucket_created_in_same_plan" {
+  command = plan
+
+  module {
+    source = "./tests/fixtures/computed-bucket"
+  }
+
+  assert {
+    condition     = toset(output.policy_keys) == toset(["core", "real_time_data"])
+    error_message = "Policy addresses must be known before the bucket name is available."
+  }
 }
 
 run "all_features_stay_within_aws_10_policy_limit_and_support_split_policies" {
@@ -141,6 +187,11 @@ run "all_features_stay_within_aws_10_policy_limit_and_support_split_policies" {
   variables {
     additional_features = ["fsk8s_auto_connect", "ps4commitment_core", "ps4commitment_purchase", "spot-scaling", "real-time-data", "composer", "expert-advice", "reflex", "attribute"]
     feature_config      = { real-time-data = { bucket_name = "example-bucket", bucket_region = "us-east-1" } }
+  }
+
+  assert {
+    condition     = jsondecode(aws_iam_policy.managed["real-time-data"].policy).Statement[0].Resource == "arn:aws:s3:::example-bucket/*"
+    error_message = "Use the bucket-specific policy returned by the API."
   }
 
   assert {

@@ -1,6 +1,7 @@
 """Exercise the provider's nested requirements response with a loopback API."""
 
 import json
+import re
 import subprocess
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -8,6 +9,16 @@ from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[2]
 TESTS = Path("tests/requirements")
+
+
+def check_feature_names():
+    # Terraform 1.3 variable validation cannot reference the local mapping.
+    variables = (ROOT / "variables.tf").read_text().split('variable "additional_features" {', 1)[1]
+    mapping = (ROOT / "features.tf").read_text().split("feature_name_to_id = {", 1)[1]
+    accepted = set(re.findall(r'^\s*"([^"]+)",$', variables.split("\n}", 1)[0], re.MULTILINE))
+    mapped = set(re.findall(r'^\s*"([^"]+)"\s*=', mapping.split("\n  }", 1)[0], re.MULTILINE))
+    if not accepted or accepted != mapped:
+        raise SystemExit(f"Feature validation and mapping disagree: {sorted(accepted ^ mapped)}")
 
 
 class RequirementsHandler(BaseHTTPRequestHandler):
@@ -32,11 +43,11 @@ class RequirementsHandler(BaseHTTPRequestHandler):
                 self.send_error(400, "Unexpected real-time data inputs")
                 return
 
-        # Include the shared write policy and both parts of the split Reflex policy.
+        # Exercise a synthetic split only in the all-features scenario.
         names = features.copy()
         if "spot-scaling" in features:
             names.add("write")
-        if "reflex" in features:
+        if {"reflex", "composer"} <= features:
             names.add("reflex-2")
         response["policies"] = [p for p in response["policies"] if p["name"] in names]
 
@@ -58,6 +69,11 @@ class RequirementsHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    check_feature_names()
+    subprocess.run(
+        ["terraform", "init", "-backend=false", "-input=false", f"-test-directory={TESTS}"],
+        cwd=ROOT, check=True,
+    )
     with HTTPServer(("127.0.0.1", 0), RequirementsHandler) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         try:

@@ -64,6 +64,8 @@ variable "additional_features" {
   type        = list(string)
   default     = []
 
+  # Terraform 1.3 only allows references to this variable here. The requirements
+  # tests check these names against local.feature_name_to_id.
   validation {
     condition = alltrue([
       for f in var.additional_features : contains(toset([
@@ -86,7 +88,7 @@ variable "additional_features" {
         "reflex",
       ]), lower(trimspace(f)))
     ])
-    error_message = "Invalid feature name. Valid features: PerfectScale for Spot, Kubernetes auto connect clusters, PerfectScale for Commitments - Read & Recommend, PerfectScale for Commitments - Purchases, Real-time anomalies, DCI Composer, Expert Advice, Reflex, Attribute. Backend IDs are also accepted."
+    error_message = "Invalid feature name. Use a customer feature name or backend ID from the Supported features table in the README."
   }
 }
 

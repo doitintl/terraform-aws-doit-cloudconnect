@@ -1,34 +1,46 @@
 data "doit_cloudconnect_v2_aws_requirements" "this" {
   scope_kind     = "aws_account"
   account_id     = var.account_id
-  feature_ids    = toset(local.final_feature_list)
+  feature_ids    = setsubtract(local.final_feature_list, ["real-time-data"])
   policy_version = var.policy_version
+}
 
-  feature_inputs = local.real_time_data_enabled ? {
+# A bucket created in the same plan defers this read until apply. Keep the
+# bucket-independent resource keys above and resolve the S3 policy separately.
+data "doit_cloudconnect_v2_aws_requirements" "real_time_data" {
+  count = local.real_time_data_enabled ? 1 : 0
+
+  scope_kind     = "aws_account"
+  account_id     = var.account_id
+  feature_ids    = toset(local.final_feature_list)
+  policy_version = data.doit_cloudconnect_v2_aws_requirements.this.policy_version
+  feature_inputs = {
     real_time_data = {
       bucket_name   = local.real_time_data_bucket_name
       bucket_region = local.real_time_data_bucket_region
     }
-  } : null
+  }
 
   lifecycle {
     precondition {
-      condition     = !local.real_time_data_enabled || local.real_time_data_bucket_name != ""
+      condition     = local.real_time_data_bucket_name != ""
       error_message = "feature_config.real-time-data.bucket_name is required when real-time-data feature is enabled."
     }
 
     precondition {
-      condition     = !local.real_time_data_enabled || local.real_time_data_bucket_region != ""
+      condition     = local.real_time_data_bucket_region != ""
       error_message = "feature_config.real-time-data.bucket_region is required when real-time-data feature is enabled."
+    }
+
+    postcondition {
+      condition     = toset([for p in self.policies : p.name]) == setunion(keys(local.base_policies), ["real-time-data"])
+      error_message = "Expected Real-time anomalies to add exactly one real-time-data policy to the selected features."
     }
   }
 }
 
 locals {
-  api_trust_account_id = try(
-    split(":", data.doit_cloudconnect_v2_aws_requirements.this.identity.trusted_principals[0])[4],
-    "068664126052",
-  )
+  api_trust_account_id      = try(split(":", data.doit_cloudconnect_v2_aws_requirements.this.identity.trusted_principals[0])[4], null)
   effective_doit_account_id = coalesce(var.doit_account_id, local.api_trust_account_id)
   effective_external_id = coalesce(
     var.external_id,
@@ -71,25 +83,13 @@ locals {
     p.name => p
   }
 
-  managed_policies = {
-    for p in data.doit_cloudconnect_v2_aws_requirements.this.policies :
-    p.name => p
-  }
+  base_policies = { for p in data.doit_cloudconnect_v2_aws_requirements.this.policies : p.name => p }
+  managed_policies = merge(local.base_policies, {
+    for requirements in data.doit_cloudconnect_v2_aws_requirements.real_time_data :
+    "real-time-data" => one([for p in requirements.policies : p if p.name == "real-time-data"])
+  })
 
   aws_managed_policy_arns = toset(data.doit_cloudconnect_v2_aws_requirements.this.managed_policy_arns)
-
-  api_support_cre_host = try(
-    trimprefix(
-      one([for o in data.doit_cloudconnect_v2_aws_requirements.this.oidc_providers : o.url if o.key == "support-cre"]),
-      "https://",
-    ),
-    null,
-  )
-
-  api_concedefy_audience = try(
-    one([for o in data.doit_cloudconnect_v2_aws_requirements.this.oidc_providers : o.client_id_list[0] if o.key == "concedefy"]),
-    null,
-  )
 
   oidc_providers = {
     for o in data.doit_cloudconnect_v2_aws_requirements.this.oidc_providers :
@@ -128,16 +128,8 @@ locals {
         : null
       )
       trust_policy_document = (
-        r.key == "support-gateway"
-        ? replace(
-          replace(
-            r.trust_policy_document,
-            coalesce(local.api_support_cre_host, "support.cre.doit-intl.com"),
-            coalesce(var.expert_advice_support_oidc_host, local.api_support_cre_host, "support.cre.doit-intl.com"),
-          ),
-          coalesce(local.api_concedefy_audience, "doit-support"),
-          coalesce(var.expert_advice_concedefy_audience, local.api_concedefy_audience, "doit-support"),
-        )
+        r.key == "support-gateway" && local.override_gateway
+        ? local.gateway_trust_policy
         : r.trust_policy_document
       )
       managed_policy_arns = r.managed_policy_arns
@@ -211,7 +203,7 @@ resource "aws_iam_role_policy" "inline" {
 resource "aws_iam_policy" "managed" {
   for_each = local.managed_policies
 
-  name        = "${local.role_name}-${each.value.name}"
+  name        = "${local.role_name}-${each.key}"
   description = coalesce(try(each.value.description, null), "DoiT ${each.value.name} permissions. Managed by terraform-doit-module.")
   policy      = each.value.document
 
@@ -223,7 +215,7 @@ resource "aws_iam_policy" "managed" {
 
   tags = {
     ManagedBy  = "terraform"
-    PolicyType = replace(each.value.name, "-", "_")
+    PolicyType = replace(each.key, "-", "_")
   }
 }
 

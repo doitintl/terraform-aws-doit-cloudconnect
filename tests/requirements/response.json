@@ -17,7 +17,7 @@
         "doit:support": "true",
         "doit:version": "20260223023550"
       },
-      "trustPolicyDocument": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":[\"arn:aws:iam::123456789012:oidc-provider/support.cre.doit-intl.com\",\"arn:aws:iam::123456789012:oidc-provider/securetoken.google.com/doit-support\"]},\"Action\":[\"sts:AssumeRoleWithWebIdentity\",\"sts:TagSession\"],\"Condition\":{\"StringEqualsIfExists\":{\"securetoken.google.com/doit-support:aud\":\"doit-support\",\"support.cre.doit-intl.com:aud\":\"123456789012\"},\"ForAllValues:StringEquals\":{\"sts:TransitiveTagKeys\":[\"DoitEnvironment\"]},\"Null\":{\"sts:TransitiveTagKeys\":false},\"StringEquals\":{\"aws:RequestTag/DoitEnvironment\":\"123456789012\"}}}]}"
+      "trustPolicyDocument": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":[\"arn:aws:iam::123456789012:oidc-provider/support.cre.doit-intl.com\",\"arn:aws:iam::123456789012:oidc-provider/securetoken.google.com/doit-support\"]},\"Action\":[\"sts:AssumeRoleWithWebIdentity\",\"sts:TagSession\"],\"Condition\":{\"StringEqualsIfExists\":{\"securetoken.google.com/doit-support:aud\":\"doit-support\",\"support.cre.doit-intl.com:aud\":\"123456789012\"},\"ForAllValues:StringEquals\":{\"sts:TransitiveTagKeys\":[\"DoitEnvironment\"]},\"Null\":{\"sts:TransitiveTagKeys\":false},\"StringEquals\":{\"aws:RequestTag/DoitEnvironment\":\"123456789012\",\"aws:RequestTag/Service\":\"doit-support\"}}}]}"
     },
     {
       "inlinePolicies": [],
@@ -115,7 +115,7 @@
     },
     {
       "description": "rtd",
-      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[]}",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\"],\"Resource\":\"arn:aws:s3:::example-bucket/*\"}]}",
       "name": "real-time-data"
     },
     {
@@ -125,7 +125,7 @@
     },
     {
       "description": "reflex",
-      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[]}",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"access-analyzer:GetAnalyzer\",\"backup:Describe*\",\"tag:GetTagValues\"],\"Resource\":\"*\"}]}",
       "name": "reflex"
     },
     {
