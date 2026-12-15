@@ -161,7 +161,7 @@ module "doit_cloudconnect" {
 | ---- | ------- |
 | terraform | >= 1.3 |
 | aws | ~> 6.50 |
-| doit | > 1.13.0 |
+| doit | >= 1.14.0 |
 | time | ~> 0.13 |
 
 ## Providers
@@ -169,7 +169,7 @@ module "doit_cloudconnect" {
 | Name | Version |
 | ---- | ------- |
 | aws | ~> 6.50 |
-| doit | > 1.13.0 |
+| doit | >= 1.14.0 |
 | time | ~> 0.13 |
 
 ## Resources
@@ -234,7 +234,7 @@ terraform {
     }
     doit = {
       source  = "doitintl/doit"
-      version = "> 1.13.0"
+      version = ">= 1.14.0"
     }
   }
 }

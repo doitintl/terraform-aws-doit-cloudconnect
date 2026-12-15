@@ -35,8 +35,8 @@ run "core_without_attribute" {
   }
 
   assert {
-    condition     = toset(keys(aws_iam_role_policy_attachment.managed)) == toset(["core"]) && !contains(doit_cloudconnect_aws_account.this.enabled_features, "attribute")
-    error_message = "Core alone should not enable or attach Attribute."
+    condition     = toset(keys(aws_iam_role_policy_attachment.managed)) == toset(["core"]) && toset(doit_cloudconnect_aws_account.this.enabled_features) == toset(["core"])
+    error_message = "Core alone should attach and register only Core."
   }
 }
 
@@ -98,7 +98,7 @@ run "api_defaults_and_pinned_policy_version" {
   }
 
   assert {
-    condition     = contains(doit_cloudconnect_aws_account.this.enabled_features, "attribute") && contains(doit_cloudconnect_aws_account.this.enabled_features, "expert-advice")
+    condition     = toset(doit_cloudconnect_aws_account.this.enabled_features) == toset(["core", "attribute", "expert-advice"])
     error_message = "expected normalized enabled_features on doit_cloudconnect_aws_account"
   }
 }

@@ -215,6 +215,12 @@ resource "aws_iam_policy" "managed" {
   description = coalesce(try(each.value.description, null), "DoiT ${each.value.name} permissions. Managed by terraform-doit-module.")
   policy      = each.value.document
 
+  # AWS policy descriptions are immutable. Keep the original description on
+  # upgrades so a wording change cannot detach and replace a live policy.
+  lifecycle {
+    ignore_changes = [description]
+  }
+
   tags = {
     ManagedBy  = "terraform"
     PolicyType = replace(each.value.name, "-", "_")
@@ -292,7 +298,7 @@ resource "time_sleep" "iam_propagation" {
 resource "doit_cloudconnect_aws_account" "this" {
   account_id       = var.account_id
   role_arn         = aws_iam_role.doit_role.arn
-  enabled_features = local.cloudconnect_enabled_features
+  enabled_features = local.final_feature_list
   s3bucket         = local.real_time_data_enabled ? local.real_time_data_bucket_name : null
   s3bucket_region  = local.real_time_data_enabled ? local.real_time_data_bucket_region : null
 

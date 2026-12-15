@@ -30,6 +30,21 @@ variables {
   additional_features = ["expert-advice"]
 }
 
+run "external_id_from_api" {
+  command = plan
+  variables {
+    external_id = null
+  }
+}
+
+run "external_id_rejects_empty_string" {
+  command = plan
+  variables {
+    external_id = ""
+  }
+  expect_failures = [var.external_id]
+}
+
 run "policy_version_ok_pinned" {
   command = plan
   variables {

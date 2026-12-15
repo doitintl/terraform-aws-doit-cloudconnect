@@ -29,8 +29,7 @@ locals {
     local.feature_name_to_id[lower(trimspace(feature))]
   ])
 
-  final_feature_list            = distinct(concat(["core"], local.additional_feature_ids))
-  cloudconnect_enabled_features = local.additional_feature_ids
+  final_feature_list = distinct(concat(["core"], local.additional_feature_ids))
 
   real_time_data_enabled       = contains(local.additional_feature_ids, "real-time-data")
   real_time_data_config        = lookup(var.feature_config, "real-time-data", {})

@@ -5,7 +5,7 @@ variable "external_id" {
   sensitive   = true
 
   validation {
-    condition     = var.external_id == null || length(var.external_id) > 0
+    condition     = var.external_id != ""
     error_message = "external_id must be null or a non-empty string."
   }
 }
