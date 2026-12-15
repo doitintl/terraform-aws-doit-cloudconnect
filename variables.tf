@@ -23,7 +23,7 @@ variable "account_id" {
 variable "policy_version" {
   description = "Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot."
   type        = string
-  default     = "2026-12-03"
+  default     = "2026-12-14"
 
   validation {
     condition     = var.policy_version == null || can(regex("^\\d{4}-\\d{2}-\\d{2}$", var.policy_version))
@@ -86,6 +86,7 @@ variable "additional_features" {
         "dci composer",
         "expert advice",
         "reflex",
+        "findings",
       ]), lower(trimspace(f)))
     ])
     error_message = "Invalid feature name. Use a customer feature name or backend ID from the Supported features table in the README."

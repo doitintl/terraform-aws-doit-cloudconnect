@@ -59,7 +59,7 @@ Leave `PerfectScale for Commitments - Purchases` out of `additional_features` if
 
 ### Upgrading from hardcoded policies
 
-Run `terraform init -upgrade` to install `doitintl/doit` 1.14.0 or later, then review `terraform plan`. The module moves existing roles, policies and attachments to their API keys automatically. A change to a managed policy description alone does not replace it. Keep the same account, feature selection and trust settings when comparing plans.
+Run `terraform init -upgrade` to install `doitintl/doit` 1.14.1 or later, then review `terraform plan`. The module moves existing roles, policies and attachments to their API keys automatically. A change to a managed policy description alone does not replace it. Keep the same account, feature selection and trust settings when comparing plans.
 
 **Reflex changes permissions.** With the 2026-12-03 snapshot, Terraform updates the existing `-reflex` policy and detaches `job-function/ViewOnlyAccess` and `AWSSupportAccess` from the primary role. Core retains `SecurityAudit`. Expert Advice has separate attachments on its gateway role.
 
@@ -75,7 +75,7 @@ The API can split a large policy into multiple attachments. Count both AWS-manag
 
 ### Policy version pinning
 
-The module pins `policy_version` (default `"2026-12-03"`) when calling `data.doit_cloudconnect_v2_aws_requirements` so repeated `terraform plan` / `terraform apply` runs produce deterministic IAM policies even when DoiT publishes newer permission snapshots. Override `policy_version` to adopt a newer snapshot intentionally, or set it to `null` to track the latest published snapshot.
+The module pins `policy_version` (default `"2026-12-14"`) when calling `data.doit_cloudconnect_v2_aws_requirements` so repeated `terraform plan` / `terraform apply` runs produce deterministic IAM policies even when DoiT publishes newer permission snapshots. Override `policy_version` to adopt a newer snapshot intentionally, or set it to `null` to track the latest published snapshot.
 
 ## Prerequisites
 
@@ -173,7 +173,7 @@ module "doit_cloudconnect" {
 | ---- | ------- |
 | terraform | >= 1.3 |
 | aws | ~> 6.50 |
-| doit | >= 1.14.0 |
+| doit | >= 1.14.1 |
 | time | ~> 0.13 |
 
 ## Providers
@@ -181,7 +181,7 @@ module "doit_cloudconnect" {
 | Name | Version |
 | ---- | ------- |
 | aws | ~> 6.50 |
-| doit | >= 1.14.0 |
+| doit | >= 1.14.1 |
 | time | ~> 0.13 |
 
 ## Resources
@@ -216,7 +216,7 @@ module "doit_cloudconnect" {
 | expert_advice_support_oidc_host | Host of the DoiT Support OIDC provider for Expert Advice. Null uses the host returned by the DoiT requirements API. Override only when instructed by DoiT. | `string` | `null` | no |
 | external_id | External ID from the DoiT Console for the IAM role trust policy. When null, the module uses the external ID returned by the DoiT Cloud Connect requirements API. | `string` | `null` | no |
 | feature_config | Per-feature configuration. Required keys depend on the feature. | `map(map(string))` | `{}` | no |
-| policy_version | Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot. | `string` | `"2026-12-03"` | no |
+| policy_version | Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot. | `string` | `"2026-12-14"` | no |
 
 ## Outputs
 
@@ -247,7 +247,7 @@ terraform {
     }
     doit = {
       source  = "doitintl/doit"
-      version = ">= 1.14.0"
+      version = ">= 1.14.1"
     }
   }
 }
