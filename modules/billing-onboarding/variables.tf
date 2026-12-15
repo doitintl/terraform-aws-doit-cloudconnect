@@ -27,8 +27,8 @@ variable "export_name" {
   type        = string
 
   validation {
-    condition     = can(regex("^[0-9A-Za-z_-]{1,128}$", var.export_name))
-    error_message = "export_name must be 1-128 characters containing only letters, digits, hyphens, and underscores."
+    condition     = can(regex("^[0-9A-Za-z!\\-_.*'()]{1,256}$", var.export_name))
+    error_message = "export_name must be 1-256 characters matching ^[0-9A-Za-z!\\-_.*'()]+$."
   }
 }
 

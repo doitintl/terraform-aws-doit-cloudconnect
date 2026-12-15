@@ -82,10 +82,26 @@ run "export_name_valid" {
   }
 }
 
+run "export_name_valid_cur1_dotted" {
+  command = plan
+  variables {
+    export_name    = "org.billing.cur"
+    export_version = "1.0"
+  }
+}
+
 run "export_name_empty" {
   command = plan
   variables {
     export_name = ""
+  }
+  expect_failures = [var.export_name]
+}
+
+run "export_name_too_long" {
+  command = plan
+  variables {
+    export_name = join("", [for i in range(257) : "a"])
   }
   expect_failures = [var.export_name]
 }
