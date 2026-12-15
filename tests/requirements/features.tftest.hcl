@@ -81,15 +81,6 @@ run "api_defaults_and_pinned_policy_version" {
   }
 
   assert {
-    condition = (
-      aws_iam_role.doit_role.name == "doitintl_dci_cloudconnect" &&
-      aws_iam_policy.managed["core"].name == "doitintl_dci_cloudconnect-core" &&
-      data.doit_cloudconnect_v2_aws_requirements.this.identity.role_name == "CloudFormationRole"
-    )
-    error_message = "An existing CloudFormation role must not rename the Terraform role or policies."
-  }
-
-  assert {
     condition     = data.doit_cloudconnect_v2_aws_requirements.this.policy_version == "2026-12-03" && output.policy_version == "2026-12-03"
     error_message = "expected pinned default policy_version 2026-12-03"
   }
@@ -97,6 +88,15 @@ run "api_defaults_and_pinned_policy_version" {
   assert {
     condition     = jsondecode(aws_iam_role.doit_role.assume_role_policy).Statement[0].Condition.StringEquals["sts:ExternalId"] == "api-external-id"
     error_message = "expected trust policy to use API external_id when var.external_id is omitted"
+  }
+
+  assert {
+    condition = (
+      aws_iam_role.doit_role.name == "doitintl_dci_cloudconnect" &&
+      aws_iam_policy.managed["core"].name == "doitintl_dci_cloudconnect-core" &&
+      data.doit_cloudconnect_v2_aws_requirements.this.identity.role_name == "CloudFormationRole"
+    )
+    error_message = "An existing CloudFormation role must not rename the Terraform role or policies."
   }
 
   assert {
