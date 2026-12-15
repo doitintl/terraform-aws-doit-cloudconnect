@@ -81,8 +81,8 @@ run "api_defaults_and_pinned_policy_version" {
   }
 
   assert {
-    condition     = data.doit_cloudconnect_v2_aws_requirements.this.policy_version == "2026-12-11" && output.policy_version == "2026-12-11"
-    error_message = "expected pinned default policy_version 2026-12-11"
+    condition     = data.doit_cloudconnect_v2_aws_requirements.this.policy_version == "2026-12-14" && output.policy_version == "2026-12-14"
+    error_message = "expected pinned default policy_version 2026-12-14"
   }
 
   assert {

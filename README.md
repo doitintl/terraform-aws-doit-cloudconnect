@@ -75,7 +75,7 @@ The API can split a large policy into multiple attachments. Count both AWS-manag
 
 ### Policy version pinning
 
-The module pins `policy_version` (default `"2026-12-11"`) when calling `data.doit_cloudconnect_v2_aws_requirements` so repeated `terraform plan` / `terraform apply` runs produce deterministic IAM policies even when DoiT publishes newer permission snapshots. Override `policy_version` to adopt a newer snapshot intentionally, or set it to `null` to track the latest published snapshot.
+The module pins `policy_version` (default `"2026-12-14"`) when calling `data.doit_cloudconnect_v2_aws_requirements` so repeated `terraform plan` / `terraform apply` runs produce deterministic IAM policies even when DoiT publishes newer permission snapshots. Override `policy_version` to adopt a newer snapshot intentionally, or set it to `null` to track the latest published snapshot.
 
 ## Prerequisites
 
@@ -216,7 +216,7 @@ module "doit_cloudconnect" {
 | expert_advice_support_oidc_host | Host of the DoiT Support OIDC provider for Expert Advice. Null uses the host returned by the DoiT requirements API. Override only when instructed by DoiT. | `string` | `null` | no |
 | external_id | External ID from the DoiT Console for the IAM role trust policy. When null, the module uses the external ID returned by the DoiT Cloud Connect requirements API. | `string` | `null` | no |
 | feature_config | Per-feature configuration. Required keys depend on the feature. | `map(map(string))` | `{}` | no |
-| policy_version | Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot. | `string` | `"2026-12-11"` | no |
+| policy_version | Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot. | `string` | `"2026-12-14"` | no |
 
 ## Outputs
 

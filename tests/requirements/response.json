@@ -139,7 +139,7 @@
       "name": "findings"
     }
   ],
-  "policyVersion": "2026-12-11",
+  "policyVersion": "2026-12-14",
   "trustPolicyDocument": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::068664126052:root\"},\"Action\":\"sts:AssumeRole\",\"Condition\":{\"StringEquals\":{\"sts:ExternalId\":\"api-external-id\"}}}]}",
   "scopeKind": "aws_account",
   "accountId": "123456789012",
