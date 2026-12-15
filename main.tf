@@ -171,6 +171,27 @@ resource "aws_iam_role_policy_attachment" "attribute" {
   policy_arn = aws_iam_policy.attribute[0].arn
 }
 
+# Findings policy — only when findings feature is selected
+resource "aws_iam_policy" "findings" {
+  count = contains(local.additional_feature_ids, "findings") ? 1 : 0
+
+  name        = "${local.role_name}-findings"
+  description = "DoiT Findings read-only permissions. Managed by terraform-doit-module."
+  policy      = local.findings_policy
+
+  tags = {
+    ManagedBy  = "terraform"
+    PolicyType = "findings"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "findings" {
+  count = contains(local.additional_feature_ids, "findings") ? 1 : 0
+
+  role       = aws_iam_role.doit_role.name
+  policy_arn = aws_iam_policy.findings[0].arn
+}
+
 # Reflex policy — only when reflex feature is selected
 resource "aws_iam_policy" "reflex" {
   count = local.reflex_enabled ? 1 : 0
@@ -228,6 +249,7 @@ resource "time_sleep" "iam_propagation" {
     aws_iam_role_policy_attachment.real_time_data,
     aws_iam_role_policy_attachment.composer,
     aws_iam_role_policy_attachment.attribute,
+    aws_iam_role_policy_attachment.findings,
     aws_iam_role_policy_attachment.aws_managed,
     aws_iam_role_policy_attachment.reflex,
     aws_iam_role_policy_attachment.reflex_managed,

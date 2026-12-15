@@ -72,6 +72,7 @@ variable "additional_features" {
         "dci composer",
         "expert advice",
         "reflex",
+        "findings",
       ]), lower(trimspace(f)))
     ])
     error_message = "Invalid feature name. Valid features: PerfectScale for Spot, Kubernetes auto connect clusters, PerfectScale for Commitments - Read & Recommend, PerfectScale for Commitments - Purchases, Real-time anomalies, DCI Composer, Expert Advice, Reflex, Attribute. Backend IDs are also accepted."

@@ -18,6 +18,7 @@ locals {
     "dci composer"                                    = "composer"
     "expert advice"                                   = "expert-advice"
     "reflex"                                          = "reflex"
+    "findings"                                        = "findings"
   }
   additional_feature_ids = distinct([
     for feature in var.additional_features :
@@ -441,6 +442,42 @@ locals {
         Action = [
           "ce:StartSavingsPlansPurchaseRecommendationGeneration",
           "ce:UpdateCostAllocationTagsStatus",
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+
+  # ---------------------------------------------------------
+  # Findings policy — optional read-only permissions for Findings.
+  # Source: prod member.yml FindingsPolicy
+  # ---------------------------------------------------------
+  findings_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "FindingsReadOnly"
+        Effect = "Allow"
+        Action = [
+          "apigateway:GET",
+          "backup:Describe*",
+          "backup:List*",
+          "cloudformation:Describe*",
+          "ecr:Describe*",
+          "inspector2:BatchGetFindingDetails",
+          "inspector2:List*",
+          "network-firewall:Describe*",
+          "network-firewall:List*",
+          "networkmanager:Get*",
+          "networkmanager:List*",
+          "pricing:GetProducts",
+          "ram:Get*",
+          "support:DescribeCommunications",
+          "support:DescribeServices",
+          "support:DescribeSeverityLevels",
+          "tag:GetTagValues",
+          "trustedadvisor:ListChecks",
+          "trustedadvisor:ListRecommendationsForResource",
         ]
         Resource = "*"
       }
