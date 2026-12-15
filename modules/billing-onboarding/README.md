@@ -81,7 +81,7 @@ module "billing_onboarding" {
 | export_version | Version of the AWS billing export: "2.0" for an AWS BCM Data Export, or "1.0" for a legacy Cost and Usage Report. | `string` | `"2.0"` | no |
 | prerequisite_ids | Optional list of resource IDs or ARNs for caller-managed AWS prerequisites (IAM role, policy attachments, CUR export). Referenced only on doit_billing_v2_aws_account so activation waits for AWS resources without creating a module-level cycle with requirements outputs. | `list(string)` | `[]` | no |
 | s3_prefix | Optional S3 key prefix of the AWS billing export. When set, verifies that the configured prefix still matches the prefix DoiT stored at activation so later prefix changes fail at plan time instead of silently breaking ingestion. | `string` | `null` | no |
-| timeouts | Optional CRUD timeouts (Go duration strings such as "5m") for doit_billing_v2_aws_account. | `object({ create = optional(string), read = optional(string), update = optional(string), delete = optional(string) })` | `null` | no |
+| timeouts | Optional CRUD timeouts (Go duration strings such as "5m") for doit_billing_v2_aws_account. | ```object({ create = optional(string) read = optional(string) update = optional(string) delete = optional(string) })``` | `null` | no |
 
 ## Outputs
 
