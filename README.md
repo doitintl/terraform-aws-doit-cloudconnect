@@ -59,7 +59,7 @@ Leave `PerfectScale for Commitments - Purchases` out of `additional_features` if
 
 ### Upgrading from hardcoded policies
 
-Run `terraform init -upgrade` to install `doitintl/doit` 1.14.0 or later, then review `terraform plan`. The module moves existing roles, policies and attachments to their API keys automatically. A change to a managed policy description alone does not replace it. Keep the same account, feature selection and trust settings when comparing plans.
+Run `terraform init -upgrade` to install `doitintl/doit` 1.14.1 or later, then review `terraform plan`. The module moves existing roles, policies and attachments to their API keys automatically. A change to a managed policy description alone does not replace it. Keep the same account, feature selection and trust settings when comparing plans.
 
 **Reflex changes permissions.** With the 2026-12-03 snapshot, Terraform updates the existing `-reflex` policy and detaches `job-function/ViewOnlyAccess` and `AWSSupportAccess` from the primary role. Core retains `SecurityAudit`. Expert Advice has separate attachments on its gateway role.
 
@@ -173,7 +173,7 @@ module "doit_cloudconnect" {
 | ---- | ------- |
 | terraform | >= 1.3 |
 | aws | ~> 6.50 |
-| doit | >= 1.14.0 |
+| doit | >= 1.14.1 |
 | time | ~> 0.13 |
 
 ## Providers
@@ -181,7 +181,7 @@ module "doit_cloudconnect" {
 | Name | Version |
 | ---- | ------- |
 | aws | ~> 6.50 |
-| doit | >= 1.14.0 |
+| doit | >= 1.14.1 |
 | time | ~> 0.13 |
 
 ## Resources
@@ -247,7 +247,7 @@ terraform {
     }
     doit = {
       source  = "doitintl/doit"
-      version = ">= 1.14.0"
+      version = ">= 1.14.1"
     }
   }
 }
