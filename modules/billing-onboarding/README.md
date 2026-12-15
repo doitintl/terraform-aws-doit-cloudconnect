@@ -17,7 +17,14 @@ Any change to `account_id`, `s3_bucket_name`, `export_name`, or `export_version`
 
 Because Terraform does not support `lifecycle { prevent_destroy = true }` on `module` blocks and `prevent_destroy` inside a resource must be a static literal, this submodule intentionally leaves `prevent_destroy` off so callers and automated tests can manage lifecycles freely. For production payer accounts where you want a hard plan-time guardrail against accidental replacement:
 - Review plans carefully whenever changing `account_id`, `s3_bucket_name`, `export_name`, or `export_version`, or enforce replacement checks in CI.
-- Alternatively, replace the module call with `data "doit_billing_v2_aws_requirements"` and `resource "doit_billing_v2_aws_account"` directly in your root module with `lifecycle { prevent_destroy = true }` (note that `prevent_destroy = true` also blocks `terraform destroy` until removed).
+- Alternatively, use `data "doit_billing_v2_aws_requirements"` and `resource "doit_billing_v2_aws_account"` directly in your root module with `lifecycle { prevent_destroy = true }` (note that `prevent_destroy = true` also blocks `terraform destroy` until removed). If migrating an **already-applied** `module "billing_onboarding"` configuration, add a `moved` block so Terraform renames the resource in state instead of destroying the existing account, and verify in `terraform plan` that no account destruction or replacement is planned before applying:
+
+  ```hcl
+  moved {
+    from = module.billing_onboarding.doit_billing_v2_aws_account.this
+    to   = doit_billing_v2_aws_account.this
+  }
+  ```
 
 ## Usage
 

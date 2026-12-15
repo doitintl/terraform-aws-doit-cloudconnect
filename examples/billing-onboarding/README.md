@@ -10,7 +10,7 @@ Provisions a complete AWS billing onboarding setup in your AWS Organizations man
 
 Changing `s3_bucket_name` or `export_name` (or `account_id` / `export_version`) forces Terraform to **destroy and recreate** `doit_billing_v2_aws_account`. Destroying the account deletes DoiT's payer and member assets and its billing connection (the API refuses deletion while Cloud Connect connections use those assets).
 
-Because Terraform does not support `lifecycle { prevent_destroy = true }` on `module` blocks, if you want a hard plan-time guardrail for a production payer account, replace `module "billing_onboarding"` with `data "doit_billing_v2_aws_requirements"` and `resource "doit_billing_v2_aws_account"` directly in your root module, and point `aws_iam_role.doit_billing` and `aws_iam_policy.doit_billing` at `data.doit_billing_v2_aws_requirements.this`:
+Because Terraform does not support `lifecycle { prevent_destroy = true }` on `module` blocks, if you want a hard plan-time guardrail for a production payer account, use `data "doit_billing_v2_aws_requirements"` and `resource "doit_billing_v2_aws_account"` directly in your root module instead of `module "billing_onboarding"`, and point `aws_iam_role.doit_billing` and `aws_iam_policy.doit_billing` at `data.doit_billing_v2_aws_requirements.this`:
 
 ```hcl
 data "doit_billing_v2_aws_requirements" "this" {
@@ -35,6 +35,17 @@ resource "doit_billing_v2_aws_account" "this" {
   }
 }
 ```
+
+If you have **already applied** `module "billing_onboarding"` and are migrating to the direct resource above, add a `moved` block so Terraform renames the resource in state instead of destroying the existing DoiT billing account (the `prevent_destroy` rule on the new resource does not protect the removed module resource):
+
+```hcl
+moved {
+  from = module.billing_onboarding.doit_billing_v2_aws_account.this
+  to   = doit_billing_v2_aws_account.this
+}
+```
+
+Run `terraform plan` and verify that the plan shows a state move with **no account destruction or replacement** before running `terraform apply`. You can remove the `moved` block after the migration apply succeeds.
 
 Note that `prevent_destroy = true` also blocks `terraform destroy`, so a deliberate teardown requires removing `prevent_destroy` (or setting it to `false`) in code first.
 
