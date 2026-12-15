@@ -61,6 +61,8 @@ Leave `PerfectScale for Commitments - Purchases` out of `additional_features` if
 
 Run `terraform init -upgrade` to install `doitintl/doit` 1.14.0 or later, then review `terraform plan`. The module moves existing roles, policies and attachments to their API keys automatically. A change to a managed policy description alone does not replace it. Keep the same account, feature selection and trust settings when comparing plans.
 
+**DCI Composer loses CloudWatch Logs access to individual events.** The 2026-12-03 snapshot removes `logs:FilterLogEvents` and `logs:GetLogEvents` from the Composer policy. Core grants neither action. Before applying, check whether any workflows rely on this role to filter or retrieve log events.
+
 **Reflex changes permissions.** With the 2026-12-03 snapshot, Terraform updates the existing `-reflex` policy and detaches `job-function/ViewOnlyAccess` and `AWSSupportAccess` from the primary role. Core retains `SecurityAudit`. Expert Advice has separate attachments on its gateway role.
 
 The new policy lists 144 action patterns. It omits the former `eks:AccessKubernetesApi` grant and the explicit deny on Support writes. Reflex does not grant those writes, but the old deny no longer blocks grants from other policies. Review any separately attached policies and dependencies on the previous access before applying.
@@ -200,6 +202,7 @@ module "doit_cloudconnect" {
 | [aws_s3_bucket_notification.real_time_data](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_notification) | resource |
 | [doit_cloudconnect_aws_account.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/cloudconnect_aws_account) | resource |
 | [time_sleep.iam_propagation](https://registry.terraform.io/providers/hashicorp/time/latest/docs/resources/sleep) | resource |
+| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
 | [doit_cloudconnect_v2_aws_requirements.real_time_data](https://registry.terraform.io/providers/doitintl/doit/latest/docs/data-sources/cloudconnect_v2_aws_requirements) | data source |
 | [doit_cloudconnect_v2_aws_requirements.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/data-sources/cloudconnect_v2_aws_requirements) | data source |
 

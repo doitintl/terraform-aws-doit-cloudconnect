@@ -4,6 +4,9 @@ variable "fixture_port" {
 
 mock_provider "aws" {
   override_during = plan
+  mock_data "aws_caller_identity" {
+    defaults = { account_id = "123456789012" }
+  }
   mock_resource "aws_iam_openid_connect_provider" {
     defaults = { arn = "arn:aws:iam::123456789012:oidc-provider/mock" }
   }
@@ -38,6 +41,18 @@ run "core_without_attribute" {
     condition     = toset(keys(aws_iam_role_policy_attachment.managed)) == toset(["core"]) && toset(doit_cloudconnect_aws_account.this.enabled_features) == toset(["core"])
     error_message = "Core alone should attach and register only Core."
   }
+}
+
+run "wrong_aws_account" {
+  command = plan
+
+  override_data {
+    target          = data.aws_caller_identity.current
+    override_during = plan
+    values          = { account_id = "210987654321" }
+  }
+
+  expect_failures = [data.doit_cloudconnect_v2_aws_requirements.this]
 }
 
 run "blocked_account_with_trust_document" {
@@ -246,7 +261,10 @@ run "all_features_stay_within_aws_10_policy_limit_and_support_split_policies" {
   }
 
   assert {
-    condition     = aws_iam_role.auxiliary["spot-scaling-asg-opt"].name == "doitintl-asg-opt"
+    condition = (
+      aws_iam_role.auxiliary["spot-scaling-asg-opt"].name == "doitintl-asg-opt" &&
+      aws_iam_role.auxiliary["spot-scaling-asg-opt"].tags["Purpose"] == "DoiT-SpotScaling"
+    )
     error_message = "expected spot-scaling auxiliary role"
   }
 }

@@ -1,3 +1,5 @@
+data "aws_caller_identity" "current" {}
+
 data "doit_cloudconnect_v2_aws_requirements" "this" {
   scope_kind     = "aws_account"
   account_id     = var.account_id
@@ -5,6 +7,11 @@ data "doit_cloudconnect_v2_aws_requirements" "this" {
   policy_version = var.policy_version
 
   lifecycle {
+    precondition {
+      condition     = data.aws_caller_identity.current.account_id == var.account_id
+      error_message = "The AWS provider must authenticate to the account specified by account_id."
+    }
+
     postcondition {
       condition     = try(self.preconditions.status, null) == "satisfied"
       error_message = "Cloud Connect requirements are not satisfied. ${try(join(" ", [for finding in self.preconditions.findings : finding.message]), "")}"
@@ -129,9 +136,9 @@ locals {
     for r in data.doit_cloudconnect_v2_aws_requirements.this.auxiliary_roles :
     r.key => {
       role_name   = r.role_name
-      description = try(r.description, null)
+      description = r.description
       max_session_duration = (
-        try(r.max_session_duration, null) != null && try(r.max_session_duration, "") != ""
+        r.max_session_duration != null && r.max_session_duration != ""
         ? sum(concat(
           [for m in regexall("([0-9]+)H", r.max_session_duration) : tonumber(m[0]) * 3600],
           [for m in regexall("([0-9]+)M", r.max_session_duration) : tonumber(m[0]) * 60],
@@ -146,7 +153,11 @@ locals {
       )
       managed_policy_arns = r.managed_policy_arns
       inline_policies     = r.inline_policies
-      tags                = merge(try(r.tags, {}), { ManagedBy = "terraform" })
+      tags = merge(
+        r.key == "spot-scaling-asg-opt" ? { Purpose = "DoiT-SpotScaling" } : {},
+        r.tags,
+        { ManagedBy = "terraform" },
+      )
     }
   }
 
