@@ -43,6 +43,17 @@ variable "export_version" {
   }
 }
 
+variable "s3_prefix" {
+  description = "Optional S3 key prefix of the AWS billing export. When set, verifies that the configured prefix still matches the prefix DoiT stored at activation so later prefix changes fail at plan time instead of silently breaking ingestion."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.s3_prefix == null || (length(var.s3_prefix) > 0 && length(var.s3_prefix) <= 1024 && !can(regex("^/|/$|\\s", var.s3_prefix)))
+    error_message = "s3_prefix must be null or 1-1024 non-whitespace characters with no leading or trailing slash."
+  }
+}
+
 variable "prerequisite_ids" {
   description = "Optional list of resource IDs or ARNs for caller-managed AWS prerequisites (IAM role, policy attachments, CUR export). Referenced only on doit_billing_v2_aws_account so activation waits for AWS resources without creating a module-level cycle with requirements outputs."
   type        = list(string)

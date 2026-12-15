@@ -15,6 +15,8 @@ This submodule depends only on the `doitintl/doit` provider — no `hashicorp/aw
 
 Any change to `account_id`, `s3_bucket_name`, `export_name`, or `export_version` forces Terraform to **destroy and recreate** `doit_billing_v2_aws_account.this`. Destroying the resource deletes the account's onboarding, the DoiT assets of the payer and its member accounts, and its billing connection in DoiT (the API refuses deletion while Cloud Connect connections use those assets). The IAM role, IAM policies, S3 bucket, and Data Export remain untouched in AWS and follow your own AWS resource lifecycles.
 
+DoiT also stores the export's S3 prefix once at activation and rejects post-activation updates. Changing only the AWS export's `s3_prefix` without re-onboarding leaves DoiT scanning the old prefix while AWS writes to the new one. Pass `s3_prefix` to this module to guard against silent prefix drift at plan time.
+
 Because Terraform does not support `lifecycle { prevent_destroy = true }` on `module` blocks and `prevent_destroy` inside a resource must be a static literal, this submodule intentionally leaves `prevent_destroy` off so callers and automated tests can manage lifecycles freely. For production payer accounts where you want a hard plan-time guardrail against accidental replacement:
 - Review plans carefully whenever changing `account_id`, `s3_bucket_name`, `export_name`, or `export_version`, or enforce replacement checks in CI.
 - Alternatively, use `data "doit_billing_v2_aws_requirements"` and `resource "doit_billing_v2_aws_account"` directly in your root module with `lifecycle { prevent_destroy = true }` (note that `prevent_destroy = true` also blocks `terraform destroy` until removed). If migrating an **already-applied** `module "billing_onboarding"` configuration, add a `moved` block so Terraform renames the resource in state instead of destroying the existing account, and verify in `terraform plan` that no account destruction or replacement is planned before applying:
@@ -78,6 +80,7 @@ module "billing_onboarding" {
 | s3_bucket_name | Name of the S3 bucket receiving the AWS Data Export (CUR 2.0) or legacy Cost and Usage Report. Pass a plan-time-known string so requirements policies can drive for_each in a single apply. | `string` | n/a | yes |
 | export_version | Version of the AWS billing export: "2.0" for an AWS BCM Data Export, or "1.0" for a legacy Cost and Usage Report. | `string` | `"2.0"` | no |
 | prerequisite_ids | Optional list of resource IDs or ARNs for caller-managed AWS prerequisites (IAM role, policy attachments, CUR export). Referenced only on doit_billing_v2_aws_account so activation waits for AWS resources without creating a module-level cycle with requirements outputs. | `list(string)` | `[]` | no |
+| s3_prefix | Optional S3 key prefix of the AWS billing export. When set, verifies that the configured prefix still matches the prefix DoiT stored at activation so later prefix changes fail at plan time instead of silently breaking ingestion. | `string` | `null` | no |
 | timeouts | Optional CRUD timeouts (Go duration strings such as "5m") for doit_billing_v2_aws_account. | `object({ create = optional(string), read = optional(string), update = optional(string), delete = optional(string) })` | `null` | no |
 
 ## Outputs

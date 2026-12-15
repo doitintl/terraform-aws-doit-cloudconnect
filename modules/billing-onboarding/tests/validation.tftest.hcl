@@ -154,3 +154,34 @@ run "prerequisite_ids_whitespace_entry" {
   }
   expect_failures = [doit_billing_v2_aws_account.this]
 }
+
+run "s3_prefix_valid" {
+  command = plan
+  variables {
+    s3_prefix = "cur2"
+  }
+}
+
+run "s3_prefix_leading_slash" {
+  command = plan
+  variables {
+    s3_prefix = "/cur2"
+  }
+  expect_failures = [var.s3_prefix]
+}
+
+run "s3_prefix_trailing_slash" {
+  command = plan
+  variables {
+    s3_prefix = "cur2/"
+  }
+  expect_failures = [var.s3_prefix]
+}
+
+run "s3_prefix_whitespace" {
+  command = plan
+  variables {
+    s3_prefix = "cur 2"
+  }
+  expect_failures = [var.s3_prefix]
+}

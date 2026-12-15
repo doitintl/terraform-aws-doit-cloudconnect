@@ -52,9 +52,11 @@ resource "aws_iam_role_policy_attachment" "doit_billing" {
 #    WARNING: Changing s3_bucket_name or export_name forces replacement of
 #    doit_billing_v2_aws_account, which deletes DoiT's payer/member assets and
 #    billing connection before recreating them (refused if Cloud Connect
-#    connections use those assets). Terraform does not allow prevent_destroy on
-#    a module block; for a hard plan-time guardrail in production, declare
-#    doit_billing_v2_aws_account directly with lifecycle { prevent_destroy = true }.
+#    connections use those assets). Changing only s3_prefix after activation is
+#    not supported by the DoiT API and is blocked at plan time via s3_prefix.
+#    Terraform does not allow prevent_destroy on a module block; for a hard
+#    plan-time guardrail in production, declare doit_billing_v2_aws_account
+#    directly with lifecycle { prevent_destroy = true }.
 module "billing_onboarding" {
   source = "../../modules/billing-onboarding"
 
@@ -64,6 +66,7 @@ module "billing_onboarding" {
   # aws_iam_policy.doit_billing for_each keys in a single apply.
   s3_bucket_name = var.s3_bucket_name
   export_name    = module.cur_export.export_name
+  s3_prefix      = var.s3_prefix
 
   prerequisite_ids = concat(
     [

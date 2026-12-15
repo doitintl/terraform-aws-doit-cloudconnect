@@ -101,6 +101,19 @@ run "default_auto_activates_cur2_billing_account" {
   }
 }
 
+run "s3_prefix_accepted_on_apply" {
+  command = apply
+
+  variables {
+    s3_prefix = "cur2"
+  }
+
+  assert {
+    condition     = output.state == "billing_active"
+    error_message = "Expected module to apply cleanly when s3_prefix is provided."
+  }
+}
+
 run "custom_export_version_prerequisites_and_timeouts" {
   command = apply
 

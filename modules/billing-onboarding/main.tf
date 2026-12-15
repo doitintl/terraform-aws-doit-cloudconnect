@@ -22,5 +22,14 @@ resource "doit_billing_v2_aws_account" "this" {
       condition     = alltrue([for id in var.prerequisite_ids : length(trimspace(id)) > 0])
       error_message = "Every entry in prerequisite_ids must be a non-empty string."
     }
+
+    postcondition {
+      condition = var.s3_prefix == null || alltrue([
+        for item in coalesce(try(self.exports.items, null), []) :
+        item.path_prefix == var.s3_prefix
+        if try(item.selected, false)
+      ])
+      error_message = "Configured s3_prefix does not match the S3 prefix stored by DoiT at activation. DoiT does not update the S3 prefix after activation; revert s3_prefix or replace doit_billing_v2_aws_account to re-onboard with the new prefix."
+    }
   }
 }
