@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.1.0 (2026-12-16)
+
+**Full diff:** [`v1.0.0...v1.1.0`](../../compare/v1.0.0...v1.1.0)
+
+### Features
+
+- feat(findings): add optional hidden Findings IAM policy (`a1efbb8`)
+
+### Upgrade Notes
+
+- Minimum `doitintl/doit` provider version raised from `>= 1.5.0` to `>= 1.14.1`.
+
 ## v1.0.0 (2026-12-16)
 
 **Full diff:** [`v0.3.0...v1.0.0`](../../compare/v0.3.0...v1.0.0)
