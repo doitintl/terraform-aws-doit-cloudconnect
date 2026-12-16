@@ -26,6 +26,7 @@ ALL_FEATURES = [
     "expert-advice",
     "reflex",
     "attribute",
+    "findings",
 ]
 SUBSTITUTIONS = {
     "AWS::Partition": "aws",
@@ -83,6 +84,7 @@ def render_module():
         "real_time_data = jsondecode(local.real_time_data_policy), "
         "composer = jsondecode(local.composer_policy), "
         "attribute = jsondecode(local.attribute_policy), "
+        "findings = jsondecode(local.findings_policy), "
         "reflex = jsondecode(local.reflex_policy), "
         "aws_managed = values(local.aws_managed_policy_arns), "
         "expert_advice_inline = jsondecode(local.expert_advice_inline_policy), "
@@ -176,6 +178,7 @@ def main():
         "real-time data": compare_statements(policy("RealTimeDataPolicy"), module["real_time_data"]),
         "composer": compare_actions(policy("ComposerPolicy"), module["composer"]),
         "attribute": compare_actions(policy("AttributePolicy"), module["attribute"]),
+        "findings": compare_actions(policy("FindingsPolicy"), module["findings"]),
         "reflex": compare_actions(policy("ReflexPolicy"), module["reflex"]),
         "role managed policies": compare_arns(
             resources["CrossAccountRole"]["Properties"]["ManagedPolicyArns"], module["aws_managed"]

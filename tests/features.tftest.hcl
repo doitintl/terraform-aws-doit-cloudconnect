@@ -75,6 +75,33 @@ run "no_attribute" {
     condition     = length(aws_iam_policy.attribute) == 0 && !contains(keys(output.custom_policy_arns), "attribute")
     error_message = "attribute should be absent"
   }
+  assert {
+    condition     = length(aws_iam_policy.findings) == 0 && !contains(keys(output.custom_policy_arns), "findings")
+    error_message = "findings should be absent"
+  }
+}
+
+run "findings_selected" {
+  command = apply
+  variables {
+    additional_features = ["findings"]
+  }
+  assert {
+    condition     = length(aws_iam_policy.findings) == 1 && jsondecode(aws_iam_policy.findings[0].policy).Statement[0].Resource == "*"
+    error_message = "findings policy missing"
+  }
+  assert {
+    condition     = length(jsondecode(aws_iam_policy.findings[0].policy).Statement[0].Action) == 19
+    error_message = "findings action count"
+  }
+  assert {
+    condition     = length(aws_iam_role_policy_attachment.findings) == 1 && contains(keys(output.custom_policy_arns), "findings")
+    error_message = "findings policy attachment or output missing"
+  }
+  assert {
+    condition     = contains(doit_cloudconnect_aws_account.this.enabled_features, "findings")
+    error_message = "findings should be registered in enabled_features"
+  }
 }
 
 run "all_features_attachment_count" {

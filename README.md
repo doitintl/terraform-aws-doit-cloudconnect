@@ -167,7 +167,7 @@ module "doit_cloudconnect" {
 | ---- | ------- |
 | terraform | >= 1.3 |
 | aws | ~> 6.50 |
-| doit | >= 1.5.0 |
+| doit | >= 1.14.1 |
 | time | ~> 0.13 |
 
 ## Providers
@@ -175,7 +175,7 @@ module "doit_cloudconnect" {
 | Name | Version |
 | ---- | ------- |
 | aws | ~> 6.50 |
-| doit | >= 1.5.0 |
+| doit | >= 1.14.1 |
 | time | ~> 0.13 |
 
 ## Resources
@@ -187,6 +187,7 @@ module "doit_cloudconnect" {
 | [aws_iam_policy.attribute](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
 | [aws_iam_policy.composer](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
 | [aws_iam_policy.core](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
+| [aws_iam_policy.findings](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
 | [aws_iam_policy.real_time_data](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
 | [aws_iam_policy.reflex](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
 | [aws_iam_policy.write](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
@@ -201,6 +202,7 @@ module "doit_cloudconnect" {
 | [aws_iam_role_policy_attachment.aws_managed](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_iam_role_policy_attachment.composer](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_iam_role_policy_attachment.core](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy_attachment.findings](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_iam_role_policy_attachment.real_time_data](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_iam_role_policy_attachment.reflex](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_iam_role_policy_attachment.reflex_managed](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
@@ -252,7 +254,7 @@ terraform {
     }
     doit = {
       source  = "doitintl/doit"
-      version = ">= 1.5.0"
+      version = ">= 1.14.1"
     }
   }
 }
