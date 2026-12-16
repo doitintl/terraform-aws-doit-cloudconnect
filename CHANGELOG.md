@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.0.0 (2026-12-16)
+
+**Full diff:** [`v0.3.0...v1.0.0`](../../compare/v0.3.0...v1.0.0)
+
+### Features
+
+- feat(billing-onboarding): add AWS billing onboarding submodule and example (`3534a0b`)
+
+
 ## v0.3.0 (2026-12-10)
 
 **Full diff:** [`v0.2.1...v0.3.0`](../../compare/v0.2.1...v0.3.0)
