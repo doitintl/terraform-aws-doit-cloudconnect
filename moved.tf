@@ -162,3 +162,13 @@ moved {
   from = aws_iam_role_policy_attachment.support_gateway["arn:aws:iam::aws:policy/SecurityAudit"]
   to   = aws_iam_role_policy_attachment.auxiliary_managed["support-gateway/arn:aws:iam::aws:policy/SecurityAudit"]
 }
+
+moved {
+  from = aws_iam_policy.findings[0]
+  to   = aws_iam_policy.managed["findings"]
+}
+
+moved {
+  from = aws_iam_role_policy_attachment.findings[0]
+  to   = aws_iam_role_policy_attachment.managed["findings"]
+}

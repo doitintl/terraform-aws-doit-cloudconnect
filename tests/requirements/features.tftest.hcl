@@ -38,7 +38,7 @@ run "core_without_attribute" {
   }
 
   assert {
-    condition     = toset(keys(aws_iam_role_policy_attachment.managed)) == toset(["core"]) && toset(doit_cloudconnect_aws_account.this.enabled_features) == toset(["core"])
+    condition     = toset(keys(aws_iam_role_policy_attachment.managed)) == toset(["core"]) && !contains(keys(output.custom_policy_arns), "findings") && toset(doit_cloudconnect_aws_account.this.enabled_features) == toset(["core"])
     error_message = "Core alone should attach and register only Core."
   }
 }
@@ -266,5 +266,26 @@ run "all_features_stay_within_aws_10_policy_limit_and_support_split_policies" {
       aws_iam_role.auxiliary["spot-scaling-asg-opt"].tags["Purpose"] == "DoiT-SpotScaling"
     )
     error_message = "expected spot-scaling auxiliary role"
+  }
+}
+
+run "findings_selected" {
+  command = plan
+
+  variables {
+    additional_features = ["findings"]
+  }
+
+  assert {
+    condition = (
+      toset(keys(aws_iam_role_policy_attachment.managed)) == toset(["core", "findings"]) &&
+      aws_iam_policy.managed["findings"].name == "doitintl_dci_cloudconnect-findings" &&
+      aws_iam_policy.managed["findings"].policy == local.base_policies["findings"].document &&
+      contains(jsondecode(aws_iam_policy.managed["findings"].policy).Statement[0].Action, "inspector2:List*") &&
+      aws_iam_role_policy_attachment.managed["findings"].policy_arn == aws_iam_policy.managed["findings"].arn &&
+      output.custom_policy_arns["findings"] == aws_iam_policy.managed["findings"].arn &&
+      toset(doit_cloudconnect_aws_account.this.enabled_features) == toset(["core", "findings"])
+    )
+    error_message = "Findings should retain its policy name, attach the API document, expose its ARN and register the feature."
   }
 }

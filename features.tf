@@ -19,6 +19,7 @@ locals {
     "real-time anomalies"                             = "real-time-data"
     "dci composer"                                    = "composer"
     "expert advice"                                   = "expert-advice"
+    "findings"                                        = "findings"
     "reflex"                                          = "reflex"
   }
 

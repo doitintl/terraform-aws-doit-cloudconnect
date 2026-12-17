@@ -59,7 +59,7 @@ Leave `PerfectScale for Commitments - Purchases` out of `additional_features` if
 
 ### Upgrading from hardcoded policies
 
-Run `terraform init -upgrade` to install `doitintl/doit` 1.14.0 or later, then review `terraform plan`. The module moves existing roles, policies and attachments to their API keys automatically. A change to a managed policy description alone does not replace it. Keep the same account, feature selection and trust settings when comparing plans.
+Run `terraform init -upgrade` to install `doitintl/doit` 1.14.1 or later, then review `terraform plan`. The module moves existing roles, policies and attachments to their API keys automatically. A change to a managed policy description alone does not replace it. Keep the same account, feature selection and trust settings when comparing plans.
 
 **DCI Composer loses CloudWatch Logs access to individual events.** The 2026-12-03 snapshot removes `logs:FilterLogEvents` and `logs:GetLogEvents` from the Composer policy. Core grants neither action. Before applying, check whether any workflows rely on this role to filter or retrieve log events.
 
@@ -100,7 +100,7 @@ Do not pass the DoiT API key to this module. The module uses the configured `doi
 ```hcl
 module "doit_cloudconnect" {
   source  = "doitintl/doit-cloudconnect/aws"
-  version = "0.3.0"
+  version = "1.1.0"
 
   external_id = var.doit_external_id # from DoiT Console
   account_id  = "123456789012"
@@ -112,7 +112,7 @@ module "doit_cloudconnect" {
 ```hcl
 module "doit_cloudconnect" {
   source  = "doitintl/doit-cloudconnect/aws"
-  version = "0.3.0"
+  version = "1.1.0"
 
   external_id = var.doit_external_id
   account_id  = "123456789012"
@@ -126,7 +126,7 @@ module "doit_cloudconnect" {
 ```hcl
 module "doit_cloudconnect" {
   source  = "doitintl/doit-cloudconnect/aws"
-  version = "0.3.0"
+  version = "1.1.0"
 
   external_id = var.doit_external_id
   account_id  = "123456789012"
@@ -149,7 +149,7 @@ Restrict the trust policy to specific IAM roles in the DoiT account instead of t
 ```hcl
 module "doit_cloudconnect" {
   source  = "doitintl/doit-cloudconnect/aws"
-  version = "0.3.0"
+  version = "1.1.0"
 
   external_id = var.doit_external_id
   account_id  = "123456789012"
@@ -175,7 +175,7 @@ module "doit_cloudconnect" {
 | ---- | ------- |
 | terraform | >= 1.3 |
 | aws | ~> 6.50 |
-| doit | >= 1.14.0 |
+| doit | >= 1.14.1 |
 | time | ~> 0.13 |
 
 ## Providers
@@ -183,7 +183,7 @@ module "doit_cloudconnect" {
 | Name | Version |
 | ---- | ------- |
 | aws | ~> 6.50 |
-| doit | >= 1.14.0 |
+| doit | >= 1.14.1 |
 | time | ~> 0.13 |
 
 ## Resources
@@ -250,7 +250,7 @@ terraform {
     }
     doit = {
       source  = "doitintl/doit"
-      version = ">= 1.14.0"
+      version = ">= 1.14.1"
     }
   }
 }
@@ -273,11 +273,13 @@ provider "doit" {
 
 ## Submodules
 
+- [billing-onboarding](modules/billing-onboarding): resolves AWS billing onboarding requirements and auto-activates `doit_billing_v2_aws_account`. `doit` provider (`>= 1.14.0`) only; no AWS provider required.
 - [cur-export](modules/cur-export): creates an AWS Cost and Usage Report (CUR) 2.0 Data Export (plus optional hardened S3 bucket and bucket policy) for DoiT AWS billing onboarding. AWS provider only; no `doit` provider required.
 
 ## Examples
 
 - [basic](examples/basic): read-only access, no optional features
+- [billing-onboarding](examples/billing-onboarding): end-to-end AWS CUR 2.0 export, IAM requirements, and DoiT billing auto-activation
 - [complete](examples/complete): every optional feature
 - [cur-export](examples/cur-export): standalone AWS CUR 2.0 Data Export and S3 bucket
 

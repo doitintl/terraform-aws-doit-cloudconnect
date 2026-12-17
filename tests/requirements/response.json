@@ -132,6 +132,11 @@
       "description": "reflex part 2",
       "document": "{\"Version\":\"2012-10-17\",\"Statement\":[]}",
       "name": "reflex-2"
+    },
+    {
+      "description": "DoiT Findings read-only permissions.",
+      "document": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"inspector2:List*\"],\"Resource\":\"*\"}]}",
+      "name": "findings"
     }
   ],
   "policyVersion": "2026-12-03",

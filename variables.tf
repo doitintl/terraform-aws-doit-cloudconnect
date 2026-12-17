@@ -86,6 +86,7 @@ variable "additional_features" {
         "dci composer",
         "expert advice",
         "reflex",
+        "findings",
       ]), lower(trimspace(f)))
     ])
     error_message = "Invalid feature name. Use a customer feature name or backend ID from the Supported features table in the README."
