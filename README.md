@@ -61,9 +61,11 @@ Leave `PerfectScale for Commitments - Purchases` out of `additional_features` if
 
 Run `terraform init -upgrade` to install `doitintl/doit` 1.14.1 or later, then review `terraform plan`. The module moves existing roles, policies and attachments to their API keys automatically. A change to a managed policy description alone does not replace it. Keep the same account, feature selection and trust settings when comparing plans.
 
-**DCI Composer loses CloudWatch Logs access to individual events.** The 2026-12-03 snapshot removes `logs:FilterLogEvents` and `logs:GetLogEvents` from the Composer policy. Core grants neither action. Before applying, check whether any workflows rely on this role to filter or retrieve log events.
+**Findings.** If you already use `findings`, keep it in `additional_features`. The default snapshot includes its read-only policy. Snapshots before `2026-12-11` do not support Findings. Starting with `2026-12-14`, your account needs the Findings entitlement in addition to feature access.
 
-**Reflex changes permissions.** With the 2026-12-03 snapshot, Terraform updates the existing `-reflex` policy and detaches `job-function/ViewOnlyAccess` and `AWSSupportAccess` from the primary role. Core retains `SecurityAudit`. Expert Advice has separate attachments on its gateway role.
+**DCI Composer loses CloudWatch Logs access to individual events.** The 2026-12-14 snapshot removes `logs:FilterLogEvents` and `logs:GetLogEvents` from the Composer policy. Core grants neither action. Before applying, check whether any workflows rely on this role to filter or retrieve log events.
+
+**Reflex changes permissions.** With the 2026-12-14 snapshot, Terraform updates the existing `-reflex` policy and detaches `job-function/ViewOnlyAccess` and `AWSSupportAccess` from the primary role. Core retains `SecurityAudit`. Expert Advice has separate attachments on its gateway role.
 
 The new policy lists 144 action patterns. It omits the former `eks:AccessKubernetesApi` grant and the explicit deny on Support writes. Reflex does not grant those writes, but the old deny no longer blocks grants from other policies. Review any separately attached policies and dependencies on the previous access before applying.
 
@@ -77,7 +79,7 @@ The API can split a large policy into multiple attachments. Count both AWS-manag
 
 ### Policy version pinning
 
-The module pins `policy_version` (default `"2026-12-03"`) when calling `data.doit_cloudconnect_v2_aws_requirements` so repeated `terraform plan` / `terraform apply` runs produce deterministic IAM policies even when DoiT publishes newer permission snapshots. Override `policy_version` to adopt a newer snapshot intentionally, or set it to `null` to track the latest published snapshot.
+The module pins `policy_version` (default `"2026-12-14"`) when calling `data.doit_cloudconnect_v2_aws_requirements` so repeated `terraform plan` / `terraform apply` runs produce deterministic IAM policies even when DoiT publishes newer permission snapshots. Override `policy_version` to adopt a newer snapshot intentionally, or set it to `null` to track the latest published snapshot.
 
 ## Prerequisites
 
@@ -219,7 +221,7 @@ module "doit_cloudconnect" {
 | expert_advice_support_oidc_host | Host of the DoiT Support OIDC provider for Expert Advice. Null uses the host returned by the DoiT requirements API. Override only when instructed by DoiT. | `string` | `null` | no |
 | external_id | External ID from the DoiT Console for the IAM role trust policy. When null, the module uses the external ID returned by the DoiT Cloud Connect requirements API. | `string` | `null` | no |
 | feature_config | Per-feature configuration. Required keys depend on the feature. | `map(map(string))` | `{}` | no |
-| policy_version | Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot. | `string` | `"2026-12-03"` | no |
+| policy_version | Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot. | `string` | `"2026-12-14"` | no |
 
 ## Outputs
 

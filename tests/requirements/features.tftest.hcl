@@ -96,8 +96,8 @@ run "api_defaults_and_pinned_policy_version" {
   }
 
   assert {
-    condition     = data.doit_cloudconnect_v2_aws_requirements.this.policy_version == "2026-12-03" && output.policy_version == "2026-12-03"
-    error_message = "expected pinned default policy_version 2026-12-03"
+    condition     = data.doit_cloudconnect_v2_aws_requirements.this.policy_version == "2026-12-14" && output.policy_version == "2026-12-14"
+    error_message = "expected pinned default policy_version 2026-12-14"
   }
 
   assert {
@@ -288,4 +288,14 @@ run "findings_selected" {
     )
     error_message = "Findings should retain its policy name, attach the API document, expose its ARN and register the feature."
   }
+}
+
+run "lost_findings_entitlement" {
+  command = plan
+
+  variables {
+    additional_features = ["attribute", "findings"]
+  }
+
+  expect_failures = [data.doit_cloudconnect_v2_aws_requirements.this]
 }

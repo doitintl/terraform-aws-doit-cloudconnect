@@ -49,12 +49,16 @@ class RequirementsHandler(BaseHTTPRequestHandler):
                 "status": "blocked",
                 "findings": [{"code": "aws_asset_not_associated", "message": "Account not associated."}],
             }
-        elif features in ({"core", "spot-scaling"}, {"core", "real-time-data"}):
+        elif features in (
+            {"core", "spot-scaling"},
+            {"core", "real-time-data"},
+            {"core", "attribute", "findings"},
+        ):
             response["preconditions"] = {
                 "status": "blocked",
                 "findings": [{"code": "feature_not_entitled", "message": "Feature not entitled."}],
             }
-            features.discard("spot-scaling")
+            features.difference_update({"spot-scaling", "findings"})
         elif features == {"core", "attribute", "expert-advice"}:
             response["identity"]["roleName"] = "CloudFormationRole"
 
