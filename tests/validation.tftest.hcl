@@ -1,9 +1,31 @@
 mock_provider "aws" {
+  mock_data "aws_caller_identity" {
+    defaults = { account_id = "123456789012" }
+  }
   mock_resource "aws_iam_openid_connect_provider" {
     defaults = { arn = "arn:aws:iam::123456789012:oidc-provider/mock" }
   }
 }
-mock_provider "doit" {}
+
+mock_provider "doit" {
+  mock_data "doit_cloudconnect_v2_aws_requirements" {
+    defaults = {
+      preconditions         = { status = "satisfied" }
+      catalog_version       = "sha256:test"
+      policy_version        = "2026-12-14"
+      trust_policy_document = "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::068664126052:root\"},\"Action\":\"sts:AssumeRole\",\"Condition\":{\"StringEquals\":{\"sts:ExternalId\":\"x\"}}}]}"
+      identity = {
+        status             = "resolved"
+        kind               = "aws_iam_role"
+        role_name          = "doitintl_dci_cloudconnect"
+        external_id        = "x"
+        trusted_principals = ["arn:aws:iam::068664126052:root"]
+      }
+      managed_policy_arns = []
+    }
+  }
+}
+
 mock_provider "time" {}
 
 variables {
@@ -11,6 +33,60 @@ variables {
   account_id          = "123456789012"
   additional_features = ["expert-advice"]
 }
+
+run "external_id_from_api" {
+  command = plan
+  variables {
+    external_id = null
+  }
+}
+
+run "external_id_rejects_empty_string" {
+  command = plan
+  variables {
+    external_id = ""
+  }
+  expect_failures = [var.external_id]
+}
+
+run "policy_version_ok_pinned" {
+  command = plan
+  variables {
+    policy_version = "2026-12-01"
+  }
+}
+
+run "policy_version_ok_null" {
+  command = plan
+  variables {
+    policy_version = null
+  }
+}
+
+run "policy_version_bad_latest" {
+  command = plan
+  variables {
+    policy_version = "latest"
+  }
+  expect_failures = [var.policy_version]
+}
+
+run "policy_version_bad_short_date" {
+  command = plan
+  variables {
+    policy_version = "2026-1-1"
+  }
+  expect_failures = [var.policy_version]
+}
+
+run "policy_version_bad_empty" {
+  command = plan
+  variables {
+    policy_version = ""
+  }
+  expect_failures = [var.policy_version]
+}
+
 run "host_ok_0" {
   command = plan
   variables {
@@ -172,4 +248,12 @@ run "aud_bad_5" {
     expert_advice_concedefy_audience = ""
   }
   expect_failures = [var.expert_advice_concedefy_audience]
+}
+
+run "reject_unknown_feature" {
+  command = plan
+  variables {
+    additional_features = ["unknown-feature"]
+  }
+  expect_failures = [var.additional_features]
 }

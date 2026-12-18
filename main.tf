@@ -1,112 +1,38 @@
-# -----------------------------------------------------------
-# 1. IAM Role with Trust Policy
-# -----------------------------------------------------------
-locals {
-  # JSON round-trip so the principal is a string by default and a list when restricted
-  doit_principal = jsondecode(var.doit_principal_arns == null ? jsonencode("arn:aws:iam::${var.doit_account_id}:root") : jsonencode(var.doit_principal_arns))
-}
+data "aws_caller_identity" "current" {}
 
-resource "aws_iam_role" "doit_role" {
-  name = local.role_name
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = concat([{
-      Effect    = "Allow"
-      Principal = { AWS = local.doit_principal }
-      Action    = "sts:AssumeRole"
-      Condition = {
-        StringEquals = {
-          "sts:ExternalId" = var.external_id
-        }
-      }
-    }], var.additional_trust_policy_statements)
-  })
+data "doit_cloudconnect_v2_aws_requirements" "this" {
+  scope_kind     = "aws_account"
+  account_id     = var.account_id
+  feature_ids    = setsubtract(local.final_feature_list, ["real-time-data"])
+  policy_version = var.policy_version
 
   lifecycle {
     precondition {
-      condition     = var.doit_principal_arns == null ? true : alltrue([for arn in var.doit_principal_arns : split(":", arn)[4] == var.doit_account_id])
-      error_message = "Every doit_principal_arns entry must belong to doit_account_id."
+      condition     = data.aws_caller_identity.current.account_id == var.account_id
+      error_message = "The AWS provider must authenticate to the account specified by account_id."
+    }
+
+    postcondition {
+      condition     = try(self.preconditions.status, null) == "satisfied"
+      error_message = "Cloud Connect requirements are not satisfied. ${try(join(" ", [for finding in self.preconditions.findings : finding.message]), "")}"
     }
   }
-
-  tags = {
-    ManagedBy = "terraform"
-    Purpose   = "DoiT-CloudConnect"
-    Features  = join("+", local.final_feature_list)
-  }
 }
 
-# -----------------------------------------------------------
-# 2. Inline PartnerAccess policy (always)
-# -----------------------------------------------------------
-resource "aws_iam_role_policy" "partner_access" {
-  name = "PartnerAccess"
-  role = aws_iam_role.doit_role.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = ["iam:List*", "iam:Get*"]
-      Resource = "*"
-    }]
-  })
-}
-
-# -----------------------------------------------------------
-# 3. Customer-managed policies
-# -----------------------------------------------------------
-
-# Core policy — always created
-resource "aws_iam_policy" "core" {
-  name        = "${local.role_name}-core"
-  description = "DoiT core read-only permissions. Managed by terraform-doit-module."
-  policy      = local.core_policy
-
-  tags = {
-    ManagedBy  = "terraform"
-    PolicyType = "core"
-  }
-}
-
-resource "aws_iam_role_policy_attachment" "core" {
-  role       = aws_iam_role.doit_role.name
-  policy_arn = aws_iam_policy.core.arn
-}
-
-# Write policy — only when write features are selected
-resource "aws_iam_policy" "write" {
-  count = local.has_write_features ? 1 : 0
-
-  name        = "${local.role_name}-write"
-  description = "DoiT write permissions. Managed by terraform-doit-module."
-  policy      = local.write_policy
-
-  tags = {
-    ManagedBy  = "terraform"
-    PolicyType = "write"
-  }
-}
-
-resource "aws_iam_role_policy_attachment" "write" {
-  count = local.has_write_features ? 1 : 0
-
-  role       = aws_iam_role.doit_role.name
-  policy_arn = aws_iam_policy.write[0].arn
-}
-
-# RealTimeData policy — only when real_time_data feature is selected
-resource "aws_iam_policy" "real_time_data" {
+# A bucket created in the same plan defers this read until apply. Keep the
+# bucket-independent resource keys above and resolve the S3 policy separately.
+data "doit_cloudconnect_v2_aws_requirements" "real_time_data" {
   count = local.real_time_data_enabled ? 1 : 0
 
-  name        = "${local.role_name}-real-time-data"
-  description = "DoiT RealTimeData S3 and KMS permissions. Managed by terraform-doit-module."
-  policy      = local.real_time_data_policy
-
-  tags = {
-    ManagedBy  = "terraform"
-    PolicyType = "real_time_data"
+  scope_kind     = "aws_account"
+  account_id     = var.account_id
+  feature_ids    = toset(local.final_feature_list)
+  policy_version = data.doit_cloudconnect_v2_aws_requirements.this.policy_version
+  feature_inputs = {
+    real_time_data = {
+      bucket_name   = local.real_time_data_bucket_name
+      bucket_region = local.real_time_data_bucket_region
+    }
   }
 
   lifecycle {
@@ -119,110 +45,210 @@ resource "aws_iam_policy" "real_time_data" {
       condition     = local.real_time_data_bucket_region != ""
       error_message = "feature_config.real-time-data.bucket_region is required when real-time-data feature is enabled."
     }
+
+    postcondition {
+      condition     = try(self.preconditions.status, null) == "satisfied"
+      error_message = "Cloud Connect requirements are not satisfied. ${try(join(" ", [for finding in self.preconditions.findings : finding.message]), "")}"
+    }
+
+    postcondition {
+      condition     = toset([for p in self.policies : p.name]) == setunion(keys(local.base_policies), ["real-time-data"])
+      error_message = "Expected Real-time anomalies to add exactly one real-time-data policy to the selected features."
+    }
   }
 }
 
-resource "aws_iam_role_policy_attachment" "real_time_data" {
-  count = local.real_time_data_enabled ? 1 : 0
+locals {
+  api_trust_account_id      = try(split(":", data.doit_cloudconnect_v2_aws_requirements.this.identity.trusted_principals[0])[4], null)
+  effective_doit_account_id = coalesce(var.doit_account_id, local.api_trust_account_id)
+  effective_external_id = coalesce(
+    var.external_id,
+    try(data.doit_cloudconnect_v2_aws_requirements.this.identity.external_id, null),
+  )
 
-  role       = aws_iam_role.doit_role.name
-  policy_arn = aws_iam_policy.real_time_data[0].arn
+  has_trust_overrides = (
+    var.external_id != null ||
+    var.doit_account_id != null ||
+    var.doit_principal_arns != null ||
+    length(var.additional_trust_policy_statements) > 0
+  )
+
+  doit_principal = jsondecode(
+    var.doit_principal_arns == null
+    ? jsonencode("arn:aws:iam::${local.effective_doit_account_id}:root")
+    : jsonencode(var.doit_principal_arns)
+  )
+
+  assume_role_policy = (
+    !local.has_trust_overrides && try(data.doit_cloudconnect_v2_aws_requirements.this.trust_policy_document, null) != null
+    ? data.doit_cloudconnect_v2_aws_requirements.this.trust_policy_document
+    : jsonencode({
+      Version = "2012-10-17"
+      Statement = concat([{
+        Effect    = "Allow"
+        Principal = { AWS = local.doit_principal }
+        Action    = "sts:AssumeRole"
+        Condition = {
+          StringEquals = {
+            "sts:ExternalId" = local.effective_external_id
+          }
+        }
+      }], var.additional_trust_policy_statements)
+    })
+  )
+
+  inline_policies = {
+    for p in data.doit_cloudconnect_v2_aws_requirements.this.inline_policies :
+    p.name => p
+  }
+
+  base_policies = { for p in data.doit_cloudconnect_v2_aws_requirements.this.policies : p.name => p }
+  managed_policies = merge(local.base_policies, {
+    for requirements in data.doit_cloudconnect_v2_aws_requirements.real_time_data :
+    "real-time-data" => one([for p in requirements.policies : p if p.name == "real-time-data"])
+  })
+
+  aws_managed_policy_arns = toset(data.doit_cloudconnect_v2_aws_requirements.this.managed_policy_arns)
+
+  oidc_providers = {
+    for o in data.doit_cloudconnect_v2_aws_requirements.this.oidc_providers :
+    o.key => {
+      url = (
+        o.key == "support-cre" && var.expert_advice_support_oidc_host != null
+        ? "https://${var.expert_advice_support_oidc_host}"
+        : (
+          o.key == "concedefy" && var.expert_advice_concedefy_audience != null
+          ? "https://securetoken.google.com/${var.expert_advice_concedefy_audience}"
+          : o.url
+        )
+      )
+      client_id_list = (
+        o.key == "concedefy" && var.expert_advice_concedefy_audience != null
+        ? [var.expert_advice_concedefy_audience]
+        : o.client_id_list
+      )
+      thumbprint_list = o.thumbprint_list
+      tags            = merge(try(o.tags, {}), { ManagedBy = "terraform" })
+    }
+  }
+
+  auxiliary_roles = {
+    for r in data.doit_cloudconnect_v2_aws_requirements.this.auxiliary_roles :
+    r.key => {
+      role_name   = r.role_name
+      description = r.description
+      max_session_duration = (
+        r.max_session_duration != null && r.max_session_duration != ""
+        ? sum(concat(
+          [for m in regexall("([0-9]+)H", r.max_session_duration) : tonumber(m[0]) * 3600],
+          [for m in regexall("([0-9]+)M", r.max_session_duration) : tonumber(m[0]) * 60],
+          [for m in regexall("([0-9]+)S", r.max_session_duration) : tonumber(m[0])],
+        ))
+        : null
+      )
+      trust_policy_document = (
+        r.key == "support-gateway" && local.override_gateway
+        ? local.gateway_trust_policy
+        : r.trust_policy_document
+      )
+      managed_policy_arns = r.managed_policy_arns
+      inline_policies     = r.inline_policies
+      tags = merge(
+        r.key == "spot-scaling-asg-opt" ? { Purpose = "DoiT-SpotScaling" } : {},
+        r.tags,
+        { ManagedBy = "terraform" },
+      )
+    }
+  }
+
+  auxiliary_inline_policies = merge([
+    for role_key, role in local.auxiliary_roles : {
+      for p in role.inline_policies :
+      "${role_key}/${p.name}" => {
+        role_key = role_key
+        name     = p.name
+        document = p.document
+      }
+    }
+  ]...)
+
+  auxiliary_managed_policy_attachments = merge([
+    for role_key, role in local.auxiliary_roles : {
+      for arn in role.managed_policy_arns :
+      "${role_key}/${arn}" => {
+        role_key   = role_key
+        policy_arn = arn
+      }
+    }
+  ]...)
+
+  iam_policy_fingerprint = sha256(jsonencode({
+    trust_policy_document = local.assume_role_policy
+    inline_policies       = { for k, v in local.inline_policies : k => v.document }
+    managed_policies      = { for k, v in local.managed_policies : k => v.document }
+    aws_managed           = sort(tolist(local.aws_managed_policy_arns))
+    auxiliary_roles = {
+      for k, v in local.auxiliary_roles : k => {
+        trust_policy_document = v.trust_policy_document
+        managed_policy_arns   = sort(v.managed_policy_arns)
+        inline_policies       = { for p in v.inline_policies : p.name => p.document }
+      }
+    }
+  }))
 }
 
-# Composer policy — only when composer feature is selected
-resource "aws_iam_policy" "composer" {
-  count = contains(local.additional_feature_ids, "composer") ? 1 : 0
+resource "aws_iam_role" "doit_role" {
+  name               = local.role_name
+  assume_role_policy = local.assume_role_policy
 
-  name        = "${local.role_name}-composer"
-  description = "DoiT Composer read-only permissions. Managed by terraform-doit-module."
-  policy      = local.composer_policy
+  lifecycle {
+    precondition {
+      condition     = var.doit_principal_arns == null ? true : alltrue([for arn in var.doit_principal_arns : split(":", arn)[4] == local.effective_doit_account_id])
+      error_message = "Every doit_principal_arns entry must belong to doit_account_id."
+    }
+  }
+
+  tags = {
+    ManagedBy = "terraform"
+    Purpose   = "DoiT-CloudConnect"
+    Features  = join("+", local.final_feature_list)
+  }
+}
+
+resource "aws_iam_role_policy" "inline" {
+  for_each = local.inline_policies
+
+  name   = each.value.name
+  role   = aws_iam_role.doit_role.id
+  policy = each.value.document
+}
+
+resource "aws_iam_policy" "managed" {
+  for_each = local.managed_policies
+
+  name        = "${local.role_name}-${each.key}"
+  description = coalesce(try(each.value.description, null), "DoiT ${each.value.name} permissions. Managed by terraform-doit-module.")
+  policy      = each.value.document
+
+  # AWS policy descriptions are immutable. Keep the original description on
+  # upgrades so a wording change cannot detach and replace a live policy.
+  lifecycle {
+    ignore_changes = [description]
+  }
 
   tags = {
     ManagedBy  = "terraform"
-    PolicyType = "composer"
+    PolicyType = replace(each.key, "-", "_")
   }
 }
 
-resource "aws_iam_role_policy_attachment" "composer" {
-  count = contains(local.additional_feature_ids, "composer") ? 1 : 0
+resource "aws_iam_role_policy_attachment" "managed" {
+  for_each = local.managed_policies
 
   role       = aws_iam_role.doit_role.name
-  policy_arn = aws_iam_policy.composer[0].arn
+  policy_arn = aws_iam_policy.managed[each.key].arn
 }
 
-# Attribute policy — only when attribute feature is selected
-resource "aws_iam_policy" "attribute" {
-  count = contains(local.additional_feature_ids, "attribute") ? 1 : 0
-
-  name        = "${local.role_name}-attribute"
-  description = "DoiT Attribute permissions: read access plus Cost Explorer actions. Managed by terraform-doit-module."
-  policy      = local.attribute_policy
-
-  tags = {
-    ManagedBy  = "terraform"
-    PolicyType = "attribute"
-  }
-}
-
-resource "aws_iam_role_policy_attachment" "attribute" {
-  count = contains(local.additional_feature_ids, "attribute") ? 1 : 0
-
-  role       = aws_iam_role.doit_role.name
-  policy_arn = aws_iam_policy.attribute[0].arn
-}
-
-# Findings policy — only when findings feature is selected
-resource "aws_iam_policy" "findings" {
-  count = contains(local.additional_feature_ids, "findings") ? 1 : 0
-
-  name        = "${local.role_name}-findings"
-  description = "DoiT Findings read-only permissions. Managed by terraform-doit-module."
-  policy      = local.findings_policy
-
-  tags = {
-    ManagedBy  = "terraform"
-    PolicyType = "findings"
-  }
-}
-
-resource "aws_iam_role_policy_attachment" "findings" {
-  count = contains(local.additional_feature_ids, "findings") ? 1 : 0
-
-  role       = aws_iam_role.doit_role.name
-  policy_arn = aws_iam_policy.findings[0].arn
-}
-
-# Reflex policy — only when reflex feature is selected
-resource "aws_iam_policy" "reflex" {
-  count = local.reflex_enabled ? 1 : 0
-
-  name        = "${local.role_name}-reflex"
-  description = "DoiT Reflex metadata-only read permissions. Managed by terraform-doit-module."
-  policy      = local.reflex_policy
-
-  tags = {
-    ManagedBy  = "terraform"
-    PolicyType = "reflex"
-  }
-}
-
-resource "aws_iam_role_policy_attachment" "reflex" {
-  count = local.reflex_enabled ? 1 : 0
-
-  role       = aws_iam_role.doit_role.name
-  policy_arn = aws_iam_policy.reflex[0].arn
-}
-
-resource "aws_iam_role_policy_attachment" "reflex_managed" {
-  for_each = local.reflex_enabled ? local.reflex_managed_policy_arns : {}
-
-  role       = aws_iam_role.doit_role.name
-  policy_arn = each.value
-}
-
-# -----------------------------------------------------------
-# 4. AWS managed policies — always attached
-# -----------------------------------------------------------
 resource "aws_iam_role_policy_attachment" "aws_managed" {
   for_each = local.aws_managed_policy_arns
 
@@ -230,44 +256,64 @@ resource "aws_iam_role_policy_attachment" "aws_managed" {
   policy_arn = each.value
 }
 
-# -----------------------------------------------------------
-# 5. Notify DoiT backend — register role and activate features
-# -----------------------------------------------------------
+resource "aws_iam_openid_connect_provider" "this" {
+  for_each = local.oidc_providers
+
+  url             = each.value.url
+  client_id_list  = each.value.client_id_list
+  thumbprint_list = each.value.thumbprint_list
+  tags            = each.value.tags
+}
+
+resource "aws_iam_role" "auxiliary" {
+  for_each = local.auxiliary_roles
+
+  name                 = each.value.role_name
+  description          = each.value.description
+  max_session_duration = each.value.max_session_duration
+  assume_role_policy   = each.value.trust_policy_document
+  tags                 = each.value.tags
+
+  depends_on = [aws_iam_openid_connect_provider.this]
+}
+
+resource "aws_iam_role_policy" "auxiliary_inline" {
+  for_each = local.auxiliary_inline_policies
+
+  name   = each.value.name
+  role   = aws_iam_role.auxiliary[each.value.role_key].id
+  policy = each.value.document
+}
+
+resource "aws_iam_role_policy_attachment" "auxiliary_managed" {
+  for_each = local.auxiliary_managed_policy_attachments
+
+  role       = aws_iam_role.auxiliary[each.value.role_key].name
+  policy_arn = each.value.policy_arn
+}
+
 resource "time_sleep" "iam_propagation" {
   create_duration = "20s"
 
-  # depends_on only orders the delay. Without a trigger the delay does not re-run
-  # when the reflex policy changes, and the backend registration would not wait.
   triggers = {
-    reflex_policy = local.reflex_enabled ? sha256(local.reflex_policy) : ""
+    iam_policy_fingerprint = local.iam_policy_fingerprint
   }
 
   depends_on = [
-    aws_iam_role_policy.partner_access,
-    aws_iam_role_policy_attachment.core,
-    aws_iam_role_policy_attachment.write,
-    aws_iam_role_policy_attachment.real_time_data,
-    aws_iam_role_policy_attachment.composer,
-    aws_iam_role_policy_attachment.attribute,
-    aws_iam_role_policy_attachment.findings,
+    aws_iam_role_policy.inline,
+    aws_iam_role_policy_attachment.managed,
     aws_iam_role_policy_attachment.aws_managed,
-    aws_iam_role_policy_attachment.reflex,
-    aws_iam_role_policy_attachment.reflex_managed,
     aws_s3_bucket_notification.real_time_data,
-    aws_iam_role.asg_opt,
-    aws_iam_role_policy.asg_opt,
-    aws_iam_role.support_gateway,
-    aws_iam_role_policy.support_gateway_inline,
-    aws_iam_role_policy_attachment.support_gateway,
-    aws_iam_role.support_diagnostics,
-    aws_iam_role_policy_attachment.support_diagnostics,
+    aws_iam_role.auxiliary,
+    aws_iam_role_policy.auxiliary_inline,
+    aws_iam_role_policy_attachment.auxiliary_managed,
   ]
 }
 
 resource "doit_cloudconnect_aws_account" "this" {
   account_id       = var.account_id
   role_arn         = aws_iam_role.doit_role.arn
-  enabled_features = local.cloudconnect_enabled_features
+  enabled_features = local.final_feature_list
   s3bucket         = local.real_time_data_enabled ? local.real_time_data_bucket_name : null
   s3bucket_region  = local.real_time_data_enabled ? local.real_time_data_bucket_region : null
 

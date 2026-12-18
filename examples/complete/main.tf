@@ -9,8 +9,6 @@ module "doit_cloudconnect" {
   external_id = var.external_id
   account_id  = var.account_id
 
-  # Selecting every feature exceeds the default IAM quota of 10 managed
-  # policies per role. Request an increase before applying.
   additional_features = [
     "Kubernetes auto connect clusters",
     "PerfectScale for Commitments - Read & Recommend",
