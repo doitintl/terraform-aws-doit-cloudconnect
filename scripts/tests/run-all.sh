@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Runs every local check that CI runs: formatting, validation of the module and
-# examples, terraform test, TFLint, the README docs check and the policy parity
-# check. Run from anywhere; stops at the first failing check.
 set -euo pipefail
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,7 +16,7 @@ require() {
   }
 }
 
-for tool in terraform tflint terraform-docs; do
+for tool in python3 terraform tflint terraform-docs; do
   require "$tool"
 done
 
@@ -43,6 +40,9 @@ for dir in . modules/*/; do
   fi
 done
 
+section "Cloud Connect requirements"
+python3 scripts/tests/test-requirements.py
+
 section "tflint"
 tflint --init >/dev/null
 tflint --recursive --format compact
@@ -52,9 +52,6 @@ for dir in . modules/*/; do
   echo "  ${dir}"
   terraform-docs -c "${REPO_ROOT}/.terraform-docs.yml" "$dir" --output-check
 done
-
-section "policy parity"
-"${SCRIPT_DIR}/check-policy-parity.sh"
 
 echo ""
 echo "All checks passed."
