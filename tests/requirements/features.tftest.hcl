@@ -96,8 +96,8 @@ run "api_defaults_and_pinned_policy_version" {
   }
 
   assert {
-    condition     = data.doit_cloudconnect_v2_aws_requirements.this.policy_version == "2026-12-14" && output.policy_version == "2026-12-14"
-    error_message = "expected pinned default policy_version 2026-12-14"
+    condition     = data.doit_cloudconnect_v2_aws_requirements.this.policy_version == "2026-12-28" && output.policy_version == "2026-12-28"
+    error_message = "expected pinned default policy_version 2026-12-28"
   }
 
   assert {
@@ -123,7 +123,7 @@ run "api_defaults_and_pinned_policy_version" {
     condition = (
       aws_iam_role_policy_attachment.managed["attribute"].role == aws_iam_role.doit_role.name &&
       aws_iam_role_policy_attachment.managed["attribute"].policy_arn == aws_iam_policy.managed["attribute"].arn &&
-      contains(jsondecode(aws_iam_policy.managed["attribute"].policy).Statement[0].Action, "ce:UpdateCostAllocationTagsStatus")
+      toset(jsondecode(aws_iam_policy.managed["attribute"].policy).Statement[0].Action) == toset(["ec2:DescribeInstances", "cloudwatch:GetMetricData"])
     )
     error_message = "The role should receive the Attribute policy returned by the API."
   }

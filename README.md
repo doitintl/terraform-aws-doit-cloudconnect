@@ -27,7 +27,7 @@ This module is published to the [Terraform Registry](https://registry.terraform.
 | `DCI Composer`                                    | `composer`               | separate policy                       | Broad read-only access for Composer                                                                                                                                                                                                                                   |
 | `Expert Advice`                                   | `expert-advice`          | separate resources                    | DoiT Support Gateway (OIDC providers, support roles)                                                                                                                                                                                                                  |
 | `Reflex`                                          | `reflex`                 | separate policy                       | Read permissions from the selected API snapshot. See [Upgrading from hardcoded policies](#upgrading-from-hardcoded-policies). |
-| `Attribute`                                       | `attribute`              | separate policy                       | Read access for Attribute cost and resource utilization analysis, plus Cost Explorer actions. See [Attribute permissions](#attribute-permissions).                                                                                      |
+| `Attribute`                                       | `attribute`              | separate policy                       | Read access for Attribute cost and resource utilization analysis. See [Attribute permissions](#attribute-permissions).                                                                                      |
 
 Pass the customer feature names in `additional_features`. The module maps them to the backend IDs shown above when registering the account with DoiT CloudConnect.
 
@@ -39,12 +39,7 @@ The role can only be assumed by DoiT's AWS account with your external ID, and th
 
 ### Attribute permissions
 
-`Attribute` mostly reads data. Besides read access for cost and resource utilization analysis, it grants Cost Explorer actions that change account state:
-
-- `ce:UpdateCostAllocationTagsStatus` activates or deactivates cost allocation tags. Activated tags appear in your billing data from the time they are activated.
-- `ce:StartSavingsPlansPurchaseRecommendationGeneration` starts generating Savings Plans purchase recommendations. It does not purchase anything.
-
-Leave `Attribute` out of `additional_features` if you don't want to grant these permissions.
+The default policy snapshot (`2026-12-28`) grants 40 specific read actions for Attribute. It removes the previous Attribute policy’s wildcards and the permissions to change cost allocation tags and start Savings Plans recommendation generation. Other policies on the role may grant additional access.
 
 ### PerfectScale for Commitments permissions
 
@@ -79,7 +74,7 @@ The API can split a large policy into multiple attachments. Count both AWS-manag
 
 ### Policy version pinning
 
-The module pins `policy_version` (default `"2026-12-14"`) when calling `data.doit_cloudconnect_v2_aws_requirements` so repeated `terraform plan` / `terraform apply` runs produce deterministic IAM policies even when DoiT publishes newer permission snapshots. Override `policy_version` to adopt a newer snapshot intentionally, or set it to `null` to track the latest published snapshot.
+The module pins `policy_version` (default `"2026-12-28"`) when calling `data.doit_cloudconnect_v2_aws_requirements` so repeated `terraform plan` / `terraform apply` runs produce deterministic IAM policies even when DoiT publishes newer permission snapshots. Override `policy_version` to adopt a newer snapshot intentionally, or set it to `null` to track the latest published snapshot.
 
 ## Prerequisites
 
@@ -102,7 +97,7 @@ Do not pass the DoiT API key to this module. The module uses the configured `doi
 ```hcl
 module "doit_cloudconnect" {
   source  = "doitintl/doit-cloudconnect/aws"
-  version = "1.1.0"
+  version = "2.0.0"
 
   external_id = var.doit_external_id # from DoiT Console
   account_id  = "123456789012"
@@ -114,7 +109,7 @@ module "doit_cloudconnect" {
 ```hcl
 module "doit_cloudconnect" {
   source  = "doitintl/doit-cloudconnect/aws"
-  version = "1.1.0"
+  version = "2.0.0"
 
   external_id = var.doit_external_id
   account_id  = "123456789012"
@@ -128,7 +123,7 @@ module "doit_cloudconnect" {
 ```hcl
 module "doit_cloudconnect" {
   source  = "doitintl/doit-cloudconnect/aws"
-  version = "1.1.0"
+  version = "2.0.0"
 
   external_id = var.doit_external_id
   account_id  = "123456789012"
@@ -151,7 +146,7 @@ Restrict the trust policy to specific IAM roles in the DoiT account instead of t
 ```hcl
 module "doit_cloudconnect" {
   source  = "doitintl/doit-cloudconnect/aws"
-  version = "1.1.0"
+  version = "2.0.0"
 
   external_id = var.doit_external_id
   account_id  = "123456789012"
@@ -221,7 +216,7 @@ module "doit_cloudconnect" {
 | expert_advice_support_oidc_host | Host of the DoiT Support OIDC provider for Expert Advice. Null uses the host returned by the DoiT requirements API. Override only when instructed by DoiT. | `string` | `null` | no |
 | external_id | External ID from the DoiT Console for the IAM role trust policy. When null, the module uses the external ID returned by the DoiT Cloud Connect requirements API. | `string` | `null` | no |
 | feature_config | Per-feature configuration. Required keys depend on the feature. | `map(map(string))` | `{}` | no |
-| policy_version | Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot. | `string` | `"2026-12-14"` | no |
+| policy_version | Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot. | `string` | `"2026-12-28"` | no |
 
 ## Outputs
 
