@@ -29,12 +29,22 @@ class RequirementsHandler(BaseHTTPRequestHandler):
 
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         response = json.loads((ROOT / TESTS / "response.json").read_text())
-        for field in ("scopeKind", "accountId", "policyVersion"):
+        for field in ("scopeKind", "accountId"):
             if request.get(field) != response[field]:
                 self.send_error(400, f"Unexpected {field}")
                 return
 
         features = set(request["featureIds"])
+        # Base reads either follow latest or request the older test snapshot.
+        # The bucket read must always specify the date resolved by the base read.
+        version = request.get("policyVersion")
+        allowed_versions = {"2026-12-14", response["policyVersion"] if "real-time-data" in features else None}
+        if version not in allowed_versions:
+            self.send_error(400, "Unexpected policyVersion")
+            return
+        if version is not None:
+            response["policyVersion"] = version
+
         if "real-time-data" in features:
             if request.get("featureInputs", {}).get("realTimeData") != {
                 "bucketName": "example-bucket",

@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.0.0 (2026-12-29)
+
+**Full diff:** [`v1.1.0...v2.0.0`](../../compare/v1.1.0...v2.0.0)
+
+### Breaking Changes
+
+- The module now reads IAM policies from the DoiT Cloud Connect requirements API and registers Core alongside the selected features. By default, each plan uses the latest snapshot. To keep permissions fixed, set `policy_version` to a supported date such as `"2026-12-28"`.
+- In the `2026-12-28` snapshot, Attribute requests 40 specific read actions. Its policy no longer grants wildcard actions, cost allocation tag updates or Savings Plans recommendation generation.
+- Composer, Reflex and Findings also have upgrade considerations. Review the [upgrade notes](README.md#upgrading-from-hardcoded-policies) before applying.
+
+Run `terraform init -upgrade` with the DoiT provider at 1.14.1 or later and review `terraform plan` for changes to existing roles and policies.
+
 ## v1.1.0 (2026-12-16)
 
 **Full diff:** [`v1.0.0...v1.1.0`](../../compare/v1.0.0...v1.1.0)

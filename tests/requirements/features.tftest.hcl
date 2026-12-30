@@ -86,7 +86,7 @@ run "blocked_bucket_requirements" {
   expect_failures = [data.doit_cloudconnect_v2_aws_requirements.real_time_data]
 }
 
-run "api_defaults_and_pinned_policy_version" {
+run "api_defaults_and_latest_policy_version" {
   command = plan
 
   override_resource {
@@ -96,8 +96,8 @@ run "api_defaults_and_pinned_policy_version" {
   }
 
   assert {
-    condition     = data.doit_cloudconnect_v2_aws_requirements.this.policy_version == "2026-12-14" && output.policy_version == "2026-12-14"
-    error_message = "expected pinned default policy_version 2026-12-14"
+    condition     = var.policy_version == null && output.policy_version == "2026-12-28"
+    error_message = "Expected the latest API snapshot when policy_version is omitted."
   }
 
   assert {
@@ -123,7 +123,7 @@ run "api_defaults_and_pinned_policy_version" {
     condition = (
       aws_iam_role_policy_attachment.managed["attribute"].role == aws_iam_role.doit_role.name &&
       aws_iam_role_policy_attachment.managed["attribute"].policy_arn == aws_iam_policy.managed["attribute"].arn &&
-      contains(jsondecode(aws_iam_policy.managed["attribute"].policy).Statement[0].Action, "ce:UpdateCostAllocationTagsStatus")
+      toset(jsondecode(aws_iam_policy.managed["attribute"].policy).Statement[0].Action) == toset(["ec2:DescribeInstances", "cloudwatch:GetMetricData"])
     )
     error_message = "The role should receive the Attribute policy returned by the API."
   }
@@ -237,12 +237,33 @@ run "bucket_created_in_same_plan" {
   }
 }
 
+run "pinned_snapshot_includes_bucket_policy" {
+  command = plan
+
+  variables {
+    policy_version      = "2026-12-14"
+    additional_features = ["reflex", "real-time-data"]
+    feature_config      = { real-time-data = { bucket_name = "example-bucket", bucket_region = "us-east-1" } }
+  }
+
+  assert {
+    condition     = output.policy_version == "2026-12-14" && data.doit_cloudconnect_v2_aws_requirements.real_time_data[0].policy_version == output.policy_version
+    error_message = "Both requirements reads must use the explicit snapshot."
+  }
+}
+
 run "all_features_stay_within_aws_10_policy_limit_and_support_split_policies" {
   command = plan
 
   variables {
+    policy_version      = null
     additional_features = ["fsk8s_auto_connect", "ps4commitment_core", "ps4commitment_purchase", "spot-scaling", "real-time-data", "composer", "expert-advice", "reflex", "attribute"]
     feature_config      = { real-time-data = { bucket_name = "example-bucket", bucket_region = "us-east-1" } }
+  }
+
+  assert {
+    condition     = output.policy_version == "2026-12-28" && data.doit_cloudconnect_v2_aws_requirements.real_time_data[0].policy_version == output.policy_version
+    error_message = "With a null version, the bucket read must reuse the latest snapshot resolved by the base read."
   }
 
   assert {
