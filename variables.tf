@@ -21,9 +21,9 @@ variable "account_id" {
 }
 
 variable "policy_version" {
-  description = "Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot."
+  description = "Omit or set to null to use the latest IAM policy snapshot on each plan. Set a supported date (YYYY-MM-DD) to pin a snapshot."
   type        = string
-  default     = "2026-12-28"
+  default     = null
 
   validation {
     condition     = var.policy_version == null || can(regex("^\\d{4}-\\d{2}-\\d{2}$", var.policy_version))

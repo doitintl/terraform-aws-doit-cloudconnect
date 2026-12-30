@@ -9,7 +9,7 @@ This module is published to the [Terraform Registry](https://registry.terraform.
 
 ## What it does
 
-- Resolves required IAM policies, AWS managed policies, auxiliary roles, and OIDC providers directly from the DoiT Cloud Connect requirements API (`data.doit_cloudconnect_v2_aws_requirements`), pinned to an immutable `policy_version` so permissions stay stable across runs
+- Resolves required IAM policies, AWS managed policies, auxiliary roles, and OIDC providers directly from the DoiT Cloud Connect requirements API (`data.doit_cloudconnect_v2_aws_requirements`)
 - Creates an IAM role with a trust policy allowing DoiT to assume it via `sts:AssumeRole` with an external ID
 - Attaches the API-resolved customer-managed policies and AWS managed policies
 - Creates feature-specific auxiliary roles and OIDC providers returned by the API (such as Spot Scaling and Expert Advice)
@@ -39,7 +39,7 @@ The role can only be assumed by DoiT's AWS account with your external ID, and th
 
 ### Attribute permissions
 
-The default policy snapshot (`2026-12-28`) grants 40 specific read actions for Attribute. It removes the previous Attribute policy’s wildcards and the permissions to change cost allocation tags and start Savings Plans recommendation generation. Other policies on the role may grant additional access.
+The `2026-12-28` snapshot grants 40 specific read actions for Attribute. It removes the previous Attribute policy’s wildcards and the permissions to change cost allocation tags and start Savings Plans recommendation generation. Other policies on the role may grant additional access.
 
 ### PerfectScale for Commitments permissions
 
@@ -56,7 +56,7 @@ Leave `PerfectScale for Commitments - Purchases` out of `additional_features` if
 
 Run `terraform init -upgrade` to install `doitintl/doit` 1.14.1 or later, then review `terraform plan`. The module moves existing roles, policies and attachments to their API keys automatically. A change to a managed policy description alone does not replace it. Keep the same account, feature selection and trust settings when comparing plans.
 
-**Findings.** If you already use `findings`, keep it in `additional_features`. The default snapshot includes its read-only policy. Snapshots before `2026-12-11` do not support Findings. Starting with `2026-12-14`, your account needs the Findings entitlement in addition to feature access.
+**Findings.** If you already use `findings`, keep it in `additional_features`. Snapshots before `2026-12-11` do not support Findings. Starting with `2026-12-14`, your account needs the Findings entitlement in addition to feature access.
 
 **DCI Composer loses CloudWatch Logs access to individual events.** The 2026-12-14 snapshot removes `logs:FilterLogEvents` and `logs:GetLogEvents` from the Composer policy. Core grants neither action. Before applying, check whether any workflows rely on this role to filter or retrieve log events.
 
@@ -74,7 +74,7 @@ The API can split a large policy into multiple attachments. Count both AWS-manag
 
 ### Policy version pinning
 
-The module pins `policy_version` (default `"2026-12-28"`) when calling `data.doit_cloudconnect_v2_aws_requirements` so repeated `terraform plan` / `terraform apply` runs produce deterministic IAM policies even when DoiT publishes newer permission snapshots. Override `policy_version` to adopt a newer snapshot intentionally, or set it to `null` to track the latest published snapshot.
+Omit `policy_version` or set it to `null` to use the latest API snapshot on each plan. Even with the module version pinned, a later plan may propose granting or revoking IAM permissions. Review these changes before applying. To keep a fixed snapshot, set a supported date such as `policy_version = "2026-12-28"`. The `policy_version` output shows the resolved date.
 
 ## Prerequisites
 
@@ -216,7 +216,7 @@ module "doit_cloudconnect" {
 | expert_advice_support_oidc_host | Host of the DoiT Support OIDC provider for Expert Advice. Null uses the host returned by the DoiT requirements API. Override only when instructed by DoiT. | `string` | `null` | no |
 | external_id | External ID from the DoiT Console for the IAM role trust policy. When null, the module uses the external ID returned by the DoiT Cloud Connect requirements API. | `string` | `null` | no |
 | feature_config | Per-feature configuration. Required keys depend on the feature. | `map(map(string))` | `{}` | no |
-| policy_version | Immutable DoiT Cloud Connect policy snapshot version (YYYY-MM-DD) used to keep resolved IAM permissions stable across runs. Set to null to track the latest published snapshot. | `string` | `"2026-12-28"` | no |
+| policy_version | Omit or set to null to use the latest IAM policy snapshot on each plan. Set a supported date (YYYY-MM-DD) to pin a snapshot. | `string` | `null` | no |
 
 ## Outputs
 
